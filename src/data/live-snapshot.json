@@ -1,0 +1,747 @@
+{
+  "syncedAt": "2026-12-27T13:06:00.549Z",
+  "profile": {
+    "login": "morevighnesh34",
+    "name": "Vighnesh More",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/235725150?v=4",
+    "bio": "IT graduate building practical software with Python, Java, React, and Android. Exploring AI, computer vision, and automation. DSA, Mumbai, India",
+    "location": "Mumbai",
+    "publicRepos": 6,
+    "followers": 0
+  },
+  "repos": [
+    {
+      "name": "Portfolio",
+      "description": "",
+      "url": "https://github.com/morevighnesh34/Portfolio",
+      "homepage": "",
+      "stars": 1,
+      "forks": 0,
+      "primaryLang": "TypeScript",
+      "topics": [],
+      "pushedAt": "2026-12-27T12:54:08Z",
+      "createdAt": "2026-12-27T12:50:32Z",
+      "languages": [
+        {
+          "name": "TypeScript",
+          "bytes": 207839,
+          "color": "#06b6d4"
+        },
+        {
+          "name": "CSS",
+          "bytes": 6652,
+          "color": "#ec4899"
+        },
+        {
+          "name": "HTML",
+          "bytes": 1475,
+          "color": "#ff6b4a"
+        }
+      ]
+    },
+    {
+      "name": "HandSign",
+      "description": "Real-time Indian Sign Language (ISL) translator with Python, MediaPipe, React, Tauri 2 (Windows), and Capacitor (Android).",
+      "url": "https://github.com/morevighnesh34/HandSign",
+      "homepage": "",
+      "stars": 2,
+      "forks": 0,
+      "primaryLang": "Python",
+      "topics": [
+        "capacitor",
+        "computer-vision",
+        "indian-sign-language",
+        "mediapipe",
+        "python",
+        "react",
+        "tauri",
+        "typescript"
+      ],
+      "pushedAt": "2026-12-27T12:13:32Z",
+      "createdAt": "2026-12-10T07:17:43Z",
+      "languages": [
+        {
+          "name": "Python",
+          "bytes": 1837156,
+          "color": "#3b82f6"
+        },
+        {
+          "name": "TypeScript",
+          "bytes": 690388,
+          "color": "#06b6d4"
+        },
+        {
+          "name": "Rust",
+          "bytes": 30237,
+          "color": "#ff4f1f"
+        },
+        {
+          "name": "PowerShell",
+          "bytes": 9980,
+          "color": "#64748b"
+        },
+        {
+          "name": "CSS",
+          "bytes": 3430,
+          "color": "#ec4899"
+        },
+        {
+          "name": "Java",
+          "bytes": 2850,
+          "color": "#f97316"
+        },
+        {
+          "name": "JavaScript",
+          "bytes": 1153,
+          "color": "#eab308"
+        },
+        {
+          "name": "HTML",
+          "bytes": 845,
+          "color": "#ff6b4a"
+        },
+        {
+          "name": "NSIS",
+          "bytes": 454,
+          "color": "#8b877e"
+        }
+      ]
+    },
+    {
+      "name": "ReelPilot",
+      "description": "Voice- and gesture-controlled Android accessibility overlay for hands-free vertical feed navigation (Kotlin + Jetpack Compose).",
+      "url": "https://github.com/morevighnesh34/ReelPilot",
+      "homepage": "",
+      "stars": 1,
+      "forks": 0,
+      "primaryLang": "Kotlin",
+      "topics": [
+        "accessibility",
+        "android",
+        "jetpack-compose",
+        "kotlin",
+        "overlay",
+        "speech-recognition"
+      ],
+      "pushedAt": "2026-12-27T12:13:07Z",
+      "createdAt": "2026-12-27T08:55:53Z",
+      "languages": [
+        {
+          "name": "Kotlin",
+          "bytes": 159859,
+          "color": "#a855f7"
+        },
+        {
+          "name": "Java",
+          "bytes": 5989,
+          "color": "#f97316"
+        },
+        {
+          "name": "PowerShell",
+          "bytes": 2147,
+          "color": "#64748b"
+        }
+      ]
+    },
+    {
+      "name": "QueryBee",
+      "description": "Embeddable college-assistant chatbot widget built with React, Vite, Express, and Google Dialogflow (deployed on Vercel).",
+      "url": "https://github.com/morevighnesh34/QueryBee",
+      "homepage": "https://query-bee-mauve.vercel.app",
+      "stars": 1,
+      "forks": 0,
+      "primaryLang": "JavaScript",
+      "topics": [
+        "chatbot",
+        "dialogflow",
+        "express",
+        "react",
+        "tailwindcss",
+        "vercel",
+        "vite"
+      ],
+      "pushedAt": "2026-12-27T12:12:45Z",
+      "createdAt": "2025-12-27T13:46:52Z",
+      "languages": [
+        {
+          "name": "JavaScript",
+          "bytes": 196913,
+          "color": "#eab308"
+        },
+        {
+          "name": "HTML",
+          "bytes": 55024,
+          "color": "#ff6b4a"
+        },
+        {
+          "name": "CSS",
+          "bytes": 54237,
+          "color": "#ec4899"
+        }
+      ]
+    },
+    {
+      "name": "API-Rate-Limiter-Monitor",
+      "description": "Sliding-window API rate limiter and real-time traffic monitor built with Java 23, Spring Boot 3.5, Spring AOP, JDBC, and MySQL 8.",
+      "url": "https://github.com/morevighnesh34/API-Rate-Limiter-Monitor",
+      "homepage": "",
+      "stars": 1,
+      "forks": 0,
+      "primaryLang": "Java",
+      "topics": [
+        "java",
+        "jdbc",
+        "monitoring",
+        "mysql",
+        "rate-limiter",
+        "spring-aop",
+        "spring-boot"
+      ],
+      "pushedAt": "2026-12-25T11:20:16Z",
+      "createdAt": "2026-12-23T09:44:40Z",
+      "languages": [
+        {
+          "name": "Java",
+          "bytes": 151431,
+          "color": "#f97316"
+        },
+        {
+          "name": "JavaScript",
+          "bytes": 35143,
+          "color": "#eab308"
+        },
+        {
+          "name": "CSS",
+          "bytes": 17907,
+          "color": "#ec4899"
+        }
+      ]
+    }
+  ],
+  "aggregateLanguages": [
+    {
+      "name": "Python",
+      "bytes": 1837156,
+      "color": "#3b82f6"
+    },
+    {
+      "name": "TypeScript",
+      "bytes": 898227,
+      "color": "#06b6d4"
+    },
+    {
+      "name": "JavaScript",
+      "bytes": 233209,
+      "color": "#eab308"
+    },
+    {
+      "name": "Java",
+      "bytes": 160270,
+      "color": "#f97316"
+    },
+    {
+      "name": "Kotlin",
+      "bytes": 159859,
+      "color": "#a855f7"
+    },
+    {
+      "name": "CSS",
+      "bytes": 82226,
+      "color": "#ec4899"
+    },
+    {
+      "name": "HTML",
+      "bytes": 57344,
+      "color": "#ff6b4a"
+    },
+    {
+      "name": "Rust",
+      "bytes": 30237,
+      "color": "#ff4f1f"
+    }
+  ],
+  "contributions": {
+    "total": 134,
+    "commits": 128,
+    "prs": 1,
+    "activeDays": 18,
+    "recentDays": []
+  },
+  "leetcode": {
+    "streak": 51,
+    "totalActiveDays": 58,
+    "all": 116,
+    "acSubmissions": 144,
+    "easy": 70,
+    "easySub": 82,
+    "medium": 39,
+    "mediumSub": 54,
+    "hard": 7,
+    "hardSub": 8,
+    "calendar": [
+      {
+        "date": "2026-08-06",
+        "count": 8
+      },
+      {
+        "date": "2026-08-07",
+        "count": 8
+      },
+      {
+        "date": "2026-08-08",
+        "count": 4
+      },
+      {
+        "date": "2026-08-09",
+        "count": 3
+      },
+      {
+        "date": "2026-08-10",
+        "count": 6
+      },
+      {
+        "date": "2026-08-11",
+        "count": 1
+      },
+      {
+        "date": "2026-08-12",
+        "count": 5
+      },
+      {
+        "date": "2026-08-13",
+        "count": 7
+      },
+      {
+        "date": "2026-08-14",
+        "count": 7
+      },
+      {
+        "date": "2026-08-15",
+        "count": 7
+      },
+      {
+        "date": "2026-08-16",
+        "count": 9
+      },
+      {
+        "date": "2026-08-17",
+        "count": 4
+      },
+      {
+        "date": "2026-08-18",
+        "count": 16
+      },
+      {
+        "date": "2026-08-19",
+        "count": 5
+      },
+      {
+        "date": "2026-08-20",
+        "count": 11
+      },
+      {
+        "date": "2026-08-21",
+        "count": 12
+      },
+      {
+        "date": "2026-08-22",
+        "count": 6
+      },
+      {
+        "date": "2026-08-23",
+        "count": 11
+      },
+      {
+        "date": "2026-08-24",
+        "count": 6
+      },
+      {
+        "date": "2026-08-25",
+        "count": 1
+      },
+      {
+        "date": "2026-08-26",
+        "count": 6
+      },
+      {
+        "date": "2026-08-27",
+        "count": 1
+      },
+      {
+        "date": "2026-08-28",
+        "count": 1
+      },
+      {
+        "date": "2026-08-29",
+        "count": 7
+      },
+      {
+        "date": "2026-08-30",
+        "count": 2
+      },
+      {
+        "date": "2026-08-31",
+        "count": 6
+      },
+      {
+        "date": "2026-09-01",
+        "count": 2
+      },
+      {
+        "date": "2026-09-02",
+        "count": 1
+      },
+      {
+        "date": "2026-09-03",
+        "count": 1
+      },
+      {
+        "date": "2026-09-04",
+        "count": 1
+      },
+      {
+        "date": "2026-09-05",
+        "count": 1
+      },
+      {
+        "date": "2026-09-06",
+        "count": 1
+      },
+      {
+        "date": "2026-09-07",
+        "count": 1
+      },
+      {
+        "date": "2026-09-08",
+        "count": 2
+      },
+      {
+        "date": "2026-09-09",
+        "count": 1
+      },
+      {
+        "date": "2026-09-10",
+        "count": 1
+      },
+      {
+        "date": "2026-09-11",
+        "count": 1
+      },
+      {
+        "date": "2026-09-12",
+        "count": 1
+      },
+      {
+        "date": "2026-09-13",
+        "count": 1
+      },
+      {
+        "date": "2026-09-14",
+        "count": 1
+      },
+      {
+        "date": "2026-09-15",
+        "count": 1
+      },
+      {
+        "date": "2026-09-16",
+        "count": 1
+      },
+      {
+        "date": "2026-09-17",
+        "count": 1
+      },
+      {
+        "date": "2026-09-18",
+        "count": 1
+      },
+      {
+        "date": "2026-09-19",
+        "count": 1
+      },
+      {
+        "date": "2026-09-20",
+        "count": 1
+      },
+      {
+        "date": "2026-09-21",
+        "count": 1
+      },
+      {
+        "date": "2026-09-22",
+        "count": 1
+      },
+      {
+        "date": "2026-09-23",
+        "count": 1
+      },
+      {
+        "date": "2026-09-24",
+        "count": 2
+      },
+      {
+        "date": "2026-09-25",
+        "count": 1
+      },
+      {
+        "date": "2026-09-27",
+        "count": 1
+      },
+      {
+        "date": "2026-09-28",
+        "count": 2
+      },
+      {
+        "date": "2026-09-30",
+        "count": 1
+      },
+      {
+        "date": "2026-10-01",
+        "count": 3
+      },
+      {
+        "date": "2026-10-03",
+        "count": 1
+      },
+      {
+        "date": "2026-10-06",
+        "count": 1
+      },
+      {
+        "date": "2026-10-09",
+        "count": 1
+      }
+    ],
+    "recentAc": [
+      {
+        "title": "Minimum Insertions to Balance a Parentheses String",
+        "slug": "minimum-insertions-to-balance-a-parentheses-string",
+        "date": "2026-10-09"
+      },
+      {
+        "title": "Minimum Depth of Binary Tree",
+        "slug": "minimum-depth-of-binary-tree",
+        "date": "2026-10-06"
+      },
+      {
+        "title": "Pascal's Triangle II",
+        "slug": "pascals-triangle-ii",
+        "date": "2026-10-03"
+      },
+      {
+        "title": "Valid Parentheses",
+        "slug": "valid-parentheses",
+        "date": "2026-10-01"
+      },
+      {
+        "title": "Find the Difference",
+        "slug": "find-the-difference",
+        "date": "2026-09-30"
+      },
+      {
+        "title": "Fizz Buzz",
+        "slug": "fizz-buzz",
+        "date": "2026-09-28"
+      }
+    ]
+  },
+  "codeforces": {
+    "handle": "iLikeBiryani",
+    "accepted": 16,
+    "totalSubmissions": 17,
+    "wrongAnswers": 1,
+    "problems": [
+      {
+        "id": "546A",
+        "contestId": 546,
+        "index": "A",
+        "name": "Soldier and Bananas",
+        "rating": 800,
+        "tags": [
+          "brute force",
+          "implementation",
+          "math"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "791A",
+        "contestId": 791,
+        "index": "A",
+        "name": "Bear and Big Brother",
+        "rating": 800,
+        "tags": [
+          "implementation"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "2247A",
+        "contestId": 2247,
+        "index": "A",
+        "name": "Zero Sum",
+        "rating": 800,
+        "tags": [
+          "constructive algorithms",
+          "dp",
+          "number theory"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "617A",
+        "contestId": 617,
+        "index": "A",
+        "name": "Elephant",
+        "rating": 800,
+        "tags": [
+          "math"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "281A",
+        "contestId": 281,
+        "index": "A",
+        "name": "Word Capitalization",
+        "rating": 800,
+        "tags": [
+          "implementation",
+          "strings"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "2248A",
+        "contestId": 2248,
+        "index": "A",
+        "name": "You Delete, I Delete",
+        "rating": 800,
+        "tags": [
+          "greedy"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "339A",
+        "contestId": 339,
+        "index": "A",
+        "name": "Helpful Maths",
+        "rating": 800,
+        "tags": [
+          "greedy",
+          "implementation",
+          "sortings",
+          "strings"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "236A",
+        "contestId": 236,
+        "index": "A",
+        "name": "Boy or Girl",
+        "rating": 800,
+        "tags": [
+          "brute force",
+          "implementation",
+          "strings"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "112A",
+        "contestId": 112,
+        "index": "A",
+        "name": "Petya and Strings",
+        "rating": 800,
+        "tags": [
+          "implementation",
+          "strings"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "263A",
+        "contestId": 263,
+        "index": "A",
+        "name": "Beautiful Matrix",
+        "rating": 800,
+        "tags": [
+          "implementation"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "50A",
+        "contestId": 50,
+        "index": "A",
+        "name": "Domino piling",
+        "rating": 800,
+        "tags": [
+          "greedy",
+          "math"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "158A",
+        "contestId": 158,
+        "index": "A",
+        "name": "Next Round",
+        "rating": 800,
+        "tags": [
+          "*special",
+          "implementation"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "282A",
+        "contestId": 282,
+        "index": "A",
+        "name": "Bit++",
+        "rating": 800,
+        "tags": [
+          "implementation"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "231A",
+        "contestId": 231,
+        "index": "A",
+        "name": "Team",
+        "rating": 800,
+        "tags": [
+          "brute force",
+          "greedy"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "71A",
+        "contestId": 71,
+        "index": "A",
+        "name": "Way Too Long Words",
+        "rating": 800,
+        "tags": [
+          "strings"
+        ],
+        "lang": "C++20"
+      },
+      {
+        "id": "4A",
+        "contestId": 4,
+        "index": "A",
+        "name": "Watermelon",
+        "rating": 800,
+        "tags": [
+          "brute force",
+          "math"
+        ],
+        "lang": "C++20"
+      }
+    ]
+  }
+}

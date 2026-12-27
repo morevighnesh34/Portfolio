@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight, Star, Globe } from 'lucide-react';
 import { GithubMark } from './BrandIcons';
 import { PROJECTS, type ProjectId } from '../data/profile';
+import type { LiveRepo } from '../hooks/useGitHubSync';
 import { DraftingCell } from './AsciiFrame';
 import { HandSignSim } from './simulators/HandSignSim';
 import { ReelPilotSim } from './simulators/ReelPilotSim';
@@ -12,13 +13,27 @@ import { playTick } from '../utils/sound';
 interface ProjectDossiersProps {
   selectedId: ProjectId;
   onSelect: (id: ProjectId) => void;
+  liveRepos: LiveRepo[];
 }
 
 const formatKB = (bytes: number) =>
   bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(2)} MB` : `${(bytes / 1_000).toFixed(1)} KB`;
 
-export function ProjectDossiers({ selectedId, onSelect }: ProjectDossiersProps) {
-  const active = PROJECTS.find((p) => p.id === selectedId) ?? PROJECTS[0];
+export function ProjectDossiers({ selectedId, onSelect, liveRepos }: ProjectDossiersProps) {
+  const featuredNames = new Set(PROJECTS.map((p) => p.repoUrl.split('/').pop()?.toLowerCase()));
+  const liveByName = new Map(liveRepos.map((r) => [r.name.toLowerCase(), r]));
+  const extraRepos = liveRepos.filter((r) => !featuredNames.has(r.name.toLowerCase()));
+
+  const baseActive = PROJECTS.find((p) => p.id === selectedId) ?? PROJECTS[0];
+  const liveMatch = liveByName.get(baseActive.repoUrl.split('/').pop()?.toLowerCase() ?? '');
+  const active = liveMatch
+    ? {
+        ...baseActive,
+        stars: liveMatch.stars,
+        liveUrl: liveMatch.homepage || baseActive.liveUrl,
+        languages: liveMatch.languages.length ? liveMatch.languages : baseActive.languages,
+      }
+    : baseActive;
   const activeLangTotal = active.languages.reduce((acc, l) => acc + l.bytes, 0);
 
   return (
@@ -63,6 +78,9 @@ export function ProjectDossiers({ selectedId, onSelect }: ProjectDossiersProps) 
             <div className="divide-y divide-[var(--line)]" role="tablist" aria-label="Projects">
               {PROJECTS.map((project) => {
                 const isActive = project.id === active.id;
+                const liveStars =
+                  liveByName.get(project.repoUrl.split('/').pop()?.toLowerCase() ?? '')?.stars ??
+                  project.stars;
                 return (
                   <button
                     key={project.id}
@@ -107,7 +125,7 @@ export function ProjectDossiers({ selectedId, onSelect }: ProjectDossiersProps) 
                       <span>{project.primaryLang}</span>
                       <span className="inline-flex items-center gap-1">
                         <Star className="h-3 w-3 text-[var(--warn)]" />
-                        {project.stars}
+                        {liveStars}
                       </span>
                     </div>
                   </button>
@@ -259,6 +277,47 @@ export function ProjectDossiers({ selectedId, onSelect }: ProjectDossiersProps) 
             </AnimatePresence>
           </div>
         </div>
+
+        {/* Auto-discovered additional GitHub repositories */}
+        {extraRepos.length > 0 && (
+          <div className="mt-6 border border-[var(--line)] bg-[var(--bg-elev)]/40">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+              <span>AUTO-SYNCED FROM GITHUB // ADDITIONAL REPOS</span>
+              <span className="text-[var(--ok)]">● LIVE DISCOVERY ({extraRepos.length})</span>
+            </div>
+            <div className="grid grid-cols-1 divide-y divide-[var(--line)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-3">
+              {extraRepos.map((repo) => (
+                <a
+                  key={repo.name}
+                  href={repo.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => playTick('tap')}
+                  className="group flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-[var(--bg-panel)]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-sm font-semibold text-[var(--ink)] group-hover:text-[var(--accent)]">
+                        {repo.name}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-faint)] group-hover:text-[var(--accent)]" />
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-xs text-[var(--ink-muted)]">
+                      {repo.description || 'Public GitHub repository — synced automatically.'}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between font-mono-tech text-[10px] text-[var(--ink-faint)]">
+                    <span>{repo.primaryLang}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Star className="h-3 w-3 text-[var(--warn)]" />
+                      {repo.stars}
+                    </span>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

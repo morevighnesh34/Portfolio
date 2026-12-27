@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import snapshot from '../data/live-snapshot.json';
 import { AGGREGATE_LANGUAGES, GITHUB_STATS } from '../data/profile';
 import { playTick } from '../utils/sound';
 
@@ -9,16 +10,29 @@ const formatKB = (bytes: number) => {
 };
 
 export function LanguageStrip() {
-  const totalBytes = AGGREGATE_LANGUAGES.reduce((sum, l) => sum + l.bytes, 0);
+  const languages =
+    snapshot.aggregateLanguages?.length > 0 ? snapshot.aggregateLanguages : AGGREGATE_LANGUAGES;
+  const contrib = snapshot.contributions?.recentDays?.length
+    ? snapshot.contributions
+    : {
+        total: GITHUB_STATS.totalContributions,
+        commits: GITHUB_STATS.commits,
+        prs: GITHUB_STATS.pullRequests,
+        activeDays: GITHUB_STATS.activeDays,
+        recentDays: GITHUB_STATS.recentDays,
+      };
+  const repoCount = snapshot.repos?.length || GITHUB_STATS.shippedProjects;
+
+  const totalBytes = languages.reduce((sum, l) => sum + l.bytes, 0);
   const [hoveredLang, setHoveredLang] = useState<string | null>(null);
   const [hoveredDay, setHoveredDay] = useState<{ date: string; count: number } | null>(null);
 
-  const maxDayCount = Math.max(...GITHUB_STATS.recentDays.map((d) => d.count));
+  const maxDayCount = Math.max(1, ...contrib.recentDays.map((d) => d.count));
 
   return (
     <section className="border-b border-[var(--line)] bg-[var(--bg)]">
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 divide-y divide-[var(--line)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-        {/* Real Byte Distribution across 4 GitHub repos */}
+        {/* Real Byte Distribution across public GitHub repos */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -27,13 +41,13 @@ export function LanguageStrip() {
           className="px-4 py-6 sm:px-6 lg:col-span-7 lg:px-8"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-            <span>SOURCE FOOTPRINT // 4 PUBLIC REPOS</span>
+            <span>SOURCE FOOTPRINT // {repoCount} PUBLIC REPOS</span>
             <span className="text-[var(--ink)]">TOTAL {formatKB(totalBytes)}</span>
           </div>
 
           {/* Stacked architectural bar */}
           <div className="flex h-4 w-full overflow-hidden border border-[var(--line-strong)] bg-[var(--bg-elev)]">
-            {AGGREGATE_LANGUAGES.map((lang) => {
+            {languages.map((lang) => {
               const pct = (lang.bytes / totalBytes) * 100;
               const isDim = hoveredLang !== null && hoveredLang !== lang.name;
               return (
@@ -57,7 +71,7 @@ export function LanguageStrip() {
           </div>
 
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 font-mono-tech text-[11px]">
-            {AGGREGATE_LANGUAGES.map((lang) => {
+            {languages.map((lang) => {
               const pct = ((lang.bytes / totalBytes) * 100).toFixed(1);
               const active = hoveredLang === lang.name;
               return (
@@ -95,12 +109,12 @@ export function LanguageStrip() {
             <span className="text-[var(--ok)]">
               {hoveredDay
                 ? `${hoveredDay.date}: ${hoveredDay.count}`
-                : `${GITHUB_STATS.totalContributions} TOTAL · ${GITHUB_STATS.activeDays} ACTIVE DAYS`}
+                : `${contrib.total} TOTAL · ${contrib.activeDays} ACTIVE DAYS`}
             </span>
           </div>
 
           <div className="flex h-12 items-end gap-[3px] border border-[var(--line)] bg-[var(--bg-elev)] p-2">
-            {GITHUB_STATS.recentDays.map((day) => {
+            {contrib.recentDays.map((day) => {
               const hPct = Math.max(14, (day.count / maxDayCount) * 100);
               const isSelected = hoveredDay?.date === day.date;
               return (
@@ -130,9 +144,9 @@ export function LanguageStrip() {
             })}
           </div>
           <div className="mt-2 flex items-center justify-between font-mono-tech text-[10px] text-[var(--ink-faint)]">
-            <span>2025-12-28</span>
-            <span>{GITHUB_STATS.commits} commits · {GITHUB_STATS.pullRequests} PR · 5 repos</span>
-            <span>2026-12-27</span>
+            <span>{contrib.recentDays[0]?.date ?? '2025-12-28'}</span>
+            <span>{contrib.commits} commits · {contrib.prs} PR · auto-synced</span>
+            <span>{contrib.recentDays[contrib.recentDays.length - 1]?.date ?? '2026-12-27'}</span>
           </div>
         </motion.div>
       </div>

@@ -3,11 +3,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowDownRight, Terminal, Copy, Check, ArrowUpRight } from 'lucide-react';
 import { PROFILE, PROJECTS, LEETCODE_STATS, CODEFORCES_STATS, type ProjectId } from '../data/profile';
 import { DraftingCell } from './AsciiFrame';
+import { PixelAvatar } from './PixelAvatar';
 import { playTick } from '../utils/sound';
+import type { GitHubSyncData } from '../hooks/useGitHubSync';
 
 type ConsoleView = 'topology' | 'transit' | 'mesh';
 
 interface HeroSchematicProps {
+  theme: 'dark' | 'light';
+  ghSync: GitHubSyncData;
   onSelectProject: (id: ProjectId) => void;
   onCopy: (value: string, label: string) => void;
   onOpenConsole: () => void;
@@ -323,9 +327,17 @@ function MumbaiTransitViewport() {
   );
 }
 
-export function HeroSchematic({ onSelectProject, onCopy, onOpenConsole }: HeroSchematicProps) {
+export function HeroSchematic({
+  theme,
+  ghSync,
+  onSelectProject,
+  onCopy,
+  onOpenConsole,
+}: HeroSchematicProps) {
   const [view, setView] = useState<ConsoleView>('topology');
   const [copiedPhone, setCopiedPhone] = useState(false);
+
+  const syncedDate = ghSync.syncedAt.slice(0, 10);
 
   const handleCopyPhone = () => {
     onCopy(PROFILE.phoneFormatted, 'Phone number copied');
@@ -351,8 +363,15 @@ export function HeroSchematic({ onSelectProject, onCopy, onOpenConsole }: HeroSc
             <span>ENG_DOSSIER // {PROFILE.handle}</span>
           </span>
           <span className="flex flex-wrap items-center gap-4 text-[var(--ink-faint)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  ghSync.status === 'live' ? 'bg-[var(--ok)] animate-signal' : 'bg-[var(--accent)]'
+                }`}
+              />
+              {ghSync.status === 'live' ? 'GH LIVE' : `SYNC ${syncedDate}`}
+            </span>
             <span>{PROFILE.coords}</span>
-            <span className="hidden sm:inline">SNAP {PROFILE.snapshotDate}</span>
           </span>
         </motion.div>
 
@@ -369,17 +388,31 @@ export function HeroSchematic({ onSelectProject, onCopy, onOpenConsole }: HeroSc
                 MCA Y1 · NMITD DADAR &nbsp;/&nbsp; BSc IT 8.8 CGPA · DAHANUKAR
               </motion.p>
 
-              <motion.h1
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.08, ease: [0.2, 0.8, 0.2, 1] }}
-                className="font-display text-[clamp(3rem,7.2vw,6.25rem)] font-bold leading-[0.92] tracking-[-0.045em] text-[var(--ink)]"
-              >
-                VIGHNESH
-                <br />
-                MORE
-                <span className="ml-2 inline-block align-baseline text-[var(--accent)]">.</span>
-              </motion.h1>
+              <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
+                <motion.h1
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.08, ease: [0.2, 0.8, 0.2, 1] }}
+                  className="font-display text-[clamp(3rem,6.8vw,5.75rem)] font-bold leading-[0.92] tracking-[-0.045em] text-[var(--ink)]"
+                >
+                  VIGHNESH
+                  <br />
+                  MORE
+                  <span className="ml-2 inline-block align-baseline text-[var(--accent)]">.</span>
+                </motion.h1>
+
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.42, delay: 0.14, ease: [0.2, 0.8, 0.2, 1] }}
+                >
+                  <PixelAvatar
+                    src={ghSync.avatarUrl}
+                    theme={theme}
+                    isLive={ghSync.status === 'live'}
+                  />
+                </motion.div>
+              </div>
 
               <motion.p
                 initial={{ opacity: 0, y: 14 }}
@@ -451,7 +484,7 @@ export function HeroSchematic({ onSelectProject, onCopy, onOpenConsole }: HeroSc
               className="mt-10 grid grid-cols-2 border border-[var(--line)] bg-[var(--bg)] sm:grid-cols-4"
             >
               {[
-                { label: 'SHIPPED REPOS', value: '04', sub: '134 GH contribs' },
+                { label: 'PUBLIC REPOS', value: String(ghSync.repos.length).padStart(2, '0'), sub: `${ghSync.totalStars} ★ on GitHub` },
                 { label: 'LEETCODE AC', value: `${LEETCODE_STATS.solved.all}`, sub: `${LEETCODE_STATS.streak}d streak` },
                 { label: 'CODEFORCES', value: `${CODEFORCES_STATS.accepted}/${CODEFORCES_STATS.totalSubmissions}`, sub: 'iLikeBiryani' },
                 { label: 'BSC IT CGPA', value: '8.8', sub: 'Dahanukar, Vile Parle' },

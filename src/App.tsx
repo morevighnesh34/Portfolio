@@ -12,6 +12,7 @@ import { InteractiveTerminal } from './components/InteractiveTerminal';
 import { CommandPalette } from './components/CommandPalette';
 import { ContactColophon } from './components/ContactColophon';
 import { playTick, setSoundEnabled } from './utils/sound';
+import { useGitHubSync } from './hooks/useGitHubSync';
 
 const SECTION_IDS = ['systems', 'dsa', 'timeline', 'console', 'contact'];
 
@@ -29,6 +30,7 @@ export default function App() {
   const [activeSection, setActiveSection] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [consoleFocusTick, setConsoleFocusTick] = useState(0);
+  const ghSync = useGitHubSync();
 
   // Sync theme attribute to <html>
   useEffect(() => {
@@ -150,6 +152,8 @@ export default function App() {
 
         <main>
           <HeroSchematic
+            theme={theme}
+            ghSync={ghSync}
             onSelectProject={handleSelectProject}
             onCopy={handleCopy}
             onOpenConsole={handleOpenConsole}
@@ -158,6 +162,7 @@ export default function App() {
           <ProjectDossiers
             selectedId={selectedProject}
             onSelect={(id) => setSelectedProject(id)}
+            liveRepos={ghSync.repos}
           />
           <DsaTelemetry />
           <EducationTimeline />
@@ -169,7 +174,7 @@ export default function App() {
           />
         </main>
 
-        <ContactColophon onCopy={handleCopy} />
+        <ContactColophon onCopy={handleCopy} ghSync={ghSync} />
 
         <CommandPalette
           open={paletteOpen}

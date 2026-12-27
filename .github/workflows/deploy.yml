@@ -3,6 +3,8 @@ name: Deploy Portfolio to GitHub Pages
 on:
   push:
     branches: ['main']
+  schedule:
+    - cron: '0 */12 * * *' # Auto-sync GitHub, LeetCode & Codeforces every 12 hours
   workflow_dispatch:
 
 permissions:
@@ -29,6 +31,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Sync live GitHub, Codeforces & LeetCode data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/sync-github.mjs
 
       - name: Type-check & build
         run: npm run build

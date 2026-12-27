@@ -12,14 +12,16 @@ import {
 } from 'lucide-react';
 import { GithubMark, InstagramMark } from './BrandIcons';
 import { PROFILE, PROJECTS, PLAIN_TEXT_RESUME } from '../data/profile';
+import type { GitHubSyncData } from '../hooks/useGitHubSync';
 import { DraftingCell } from './AsciiFrame';
 import { playTick } from '../utils/sound';
 
 interface ContactColophonProps {
   onCopy: (value: string, label: string) => void;
+  ghSync: GitHubSyncData;
 }
 
-export function ContactColophon({ onCopy }: ContactColophonProps) {
+export function ContactColophon({ onCopy, ghSync }: ContactColophonProps) {
   const downloadResume = () => {
     playTick('confirm');
     const blob = new Blob([PLAIN_TEXT_RESUME], { type: 'text/plain;charset=utf-8' });
@@ -199,7 +201,11 @@ export function ContactColophon({ onCopy }: ContactColophonProps) {
               </div>
             </DraftingCell>
 
-            <DraftingCell label="DIRECT REPOSITORIES &amp; DEMO" className="flex-1 bg-[var(--bg)]">
+            <DraftingCell
+              label="DIRECT REPOSITORIES &amp; DEMO"
+              labelRight={`SYNC ${ghSync.syncedAt.slice(0, 10)}`}
+              className="flex-1 bg-[var(--bg)]"
+            >
               <div className="divide-y divide-[var(--line)] font-mono-tech text-[11px]">
                 {PROJECTS.map((p) => (
                   <div
@@ -237,6 +243,40 @@ export function ContactColophon({ onCopy }: ContactColophonProps) {
                     </div>
                   </div>
                 ))}
+                {ghSync.repos
+                  .filter(
+                    (r) =>
+                      !PROJECTS.some(
+                        (p) => p.repoUrl.split('/').pop()?.toLowerCase() === r.name.toLowerCase()
+                      )
+                  )
+                  .slice(0, 3)
+                  .map((r, idx) => (
+                    <div
+                      key={r.name}
+                      className="flex items-center justify-between gap-2 px-4 py-2.5"
+                    >
+                      <a
+                        href={r.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex min-w-0 items-center gap-2 text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent)]"
+                      >
+                        <span className="text-[var(--ok)]">
+                          {String(PROJECTS.length + idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="truncate font-medium">{r.name}</span>
+                      </a>
+                      <a
+                        href={r.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-[var(--ink-faint)] hover:text-[var(--ink)]"
+                      >
+                        REPO <ArrowUpRight className="h-3 w-3" />
+                      </a>
+                    </div>
+                  ))}
               </div>
             </DraftingCell>
           </div>

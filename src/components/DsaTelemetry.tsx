@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, RefreshCw, Flame, Trophy, CheckCircle2 } from 'lucide-react';
 import { LEETCODE_STATS, CODEFORCES_STATS, PROFILE } from '../data/profile';
+import snapshot from '../data/live-snapshot.json';
 import { DraftingCell } from './AsciiFrame';
 import { AlgoLab } from './AlgoLab';
 import { playTick } from '../utils/sound';
@@ -12,6 +13,23 @@ export function DsaTelemetry() {
   const [tagFilter, setTagFilter] = useState<TagFilter>('all');
   const [cfTagFilter, setCfTagFilter] = useState<string>('all');
   const [hoveredDay, setHoveredDay] = useState<{ date: string; count: number } | null>(null);
+  const liveLc = snapshot.leetcode;
+  const lcSolvedAll = liveLc?.all ?? LEETCODE_STATS.solved.all;
+  const lcEasy = liveLc?.easy ?? LEETCODE_STATS.solved.easy;
+  const lcEasySub = liveLc?.easySub ?? LEETCODE_STATS.solved.easySub;
+  const lcMed = liveLc?.medium ?? LEETCODE_STATS.solved.medium;
+  const lcMedSub = liveLc?.mediumSub ?? LEETCODE_STATS.solved.mediumSub;
+  const lcHard = liveLc?.hard ?? LEETCODE_STATS.solved.hard;
+  const lcHardSub = liveLc?.hardSub ?? LEETCODE_STATS.solved.hardSub;
+  const lcSubs = liveLc?.acSubmissions ?? LEETCODE_STATS.solved.acSubmissions;
+  const lcStreak = liveLc?.streak ?? LEETCODE_STATS.streak;
+  const lcActiveDays = liveLc?.totalActiveDays ?? LEETCODE_STATS.totalActiveDays;
+  const lcCalendar = liveLc?.calendar?.length ? liveLc.calendar : LEETCODE_STATS.calendar;
+  const lcRecentAc = liveLc?.recentAc?.length ? liveLc.recentAc : LEETCODE_STATS.recentAc;
+
+  const liveCf = snapshot.codeforces;
+  const cfProblems = liveCf?.problems?.length ? liveCf.problems : CODEFORCES_STATS.problems;
+
   const [cfSyncState, setCfSyncState] = useState<{
     loading: boolean;
     status: string | null;
@@ -20,22 +38,24 @@ export function DsaTelemetry() {
   }>({
     loading: false,
     status: null,
-    accepted: CODEFORCES_STATS.accepted,
-    total: CODEFORCES_STATS.totalSubmissions,
+    accepted: liveCf?.accepted ?? CODEFORCES_STATS.accepted,
+    total: liveCf?.totalSubmissions ?? CODEFORCES_STATS.totalSubmissions,
   });
 
-  // Build exact 65-day continuous window covering 2026-08-06 to 2026-10-09
+  // Build continuous window covering the latest activity calendar range
   const heatmapDays = useMemo(() => {
-    const map = new Map(LEETCODE_STATS.calendar.map((d) => [d.date, d.count]));
+    const map = new Map(lcCalendar.map((d) => [d.date, d.count]));
     const out: Array<{ date: string; count: number }> = [];
-    const start = new Date('2026-08-06T00:00:00Z');
-    const end = new Date('2026-10-09T00:00:00Z');
+    const firstDate = lcCalendar[0]?.date ?? '2026-08-06';
+    const lastDate = lcCalendar[lcCalendar.length - 1]?.date ?? '2026-10-09';
+    const start = new Date(`${firstDate}T00:00:00Z`);
+    const end = new Date(`${lastDate}T00:00:00Z`);
     for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
       const iso = d.toISOString().slice(0, 10);
       out.push({ date: iso, count: map.get(iso) ?? 0 });
     }
     return out;
-  }, []);
+  }, [lcCalendar]);
 
   const visibleTags = useMemo(() => {
     if (tagFilter === 'all') {
@@ -54,18 +74,18 @@ export function DsaTelemetry() {
 
   const cfTagCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const p of CODEFORCES_STATS.problems) {
+    for (const p of cfProblems) {
       for (const tag of p.tags) {
         counts.set(tag, (counts.get(tag) ?? 0) + 1);
       }
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, []);
+  }, [cfProblems]);
 
   const filteredCfProblems = useMemo(() => {
-    if (cfTagFilter === 'all') return CODEFORCES_STATS.problems;
-    return CODEFORCES_STATS.problems.filter((p) => p.tags.includes(cfTagFilter));
-  }, [cfTagFilter]);
+    if (cfTagFilter === 'all') return cfProblems;
+    return cfProblems.filter((p) => p.tags.includes(cfTagFilter));
+  }, [cfTagFilter, cfProblems]);
 
   const syncCodeforces = async () => {
     playTick('switch');
@@ -164,10 +184,10 @@ export function DsaTelemetry() {
                       SOLVED
                     </span>
                     <p className="mt-1 font-mono-tech text-2xl font-bold text-[var(--ink)]">
-                      {LEETCODE_STATS.solved.all}
+                      {lcSolvedAll}
                     </p>
                     <span className="font-mono-tech text-[10px] text-[var(--ink-muted)]">
-                      {LEETCODE_STATS.solved.acSubmissions} AC subs
+                      {lcSubs} AC subs
                     </span>
                   </div>
 
@@ -177,10 +197,10 @@ export function DsaTelemetry() {
                     </span>
                     <p className="mt-1 flex items-center gap-1.5 font-mono-tech text-2xl font-bold text-[var(--accent)]">
                       <Flame className="h-4 w-4" />
-                      {LEETCODE_STATS.streak}d
+                      {lcStreak}d
                     </p>
                     <span className="font-mono-tech text-[10px] text-[var(--ink-muted)]">
-                      {LEETCODE_STATS.totalActiveDays} active days
+                      {lcActiveDays} active days
                     </span>
                   </div>
 
@@ -225,11 +245,11 @@ export function DsaTelemetry() {
                   </div>
 
                   {[
-                    { label: 'EASY', count: LEETCODE_STATS.solved.easy, subs: LEETCODE_STATS.solved.easySub, color: 'var(--ok)' },
-                    { label: 'MEDIUM', count: LEETCODE_STATS.solved.medium, subs: LEETCODE_STATS.solved.mediumSub, color: 'var(--warn)' },
-                    { label: 'HARD', count: LEETCODE_STATS.solved.hard, subs: LEETCODE_STATS.solved.hardSub, color: 'var(--bad)' },
+                    { label: 'EASY', count: lcEasy, subs: lcEasySub, color: 'var(--ok)' },
+                    { label: 'MEDIUM', count: lcMed, subs: lcMedSub, color: 'var(--warn)' },
+                    { label: 'HARD', count: lcHard, subs: lcHardSub, color: 'var(--bad)' },
                   ].map((row) => {
-                    const pct = (row.count / LEETCODE_STATS.solved.all) * 100;
+                    const pct = (row.count / Math.max(1, lcSolvedAll)) * 100;
                     const blocks = Math.max(1, Math.round((pct / 100) * 24));
                     return (
                       <div key={row.label} className="grid grid-cols-12 items-center gap-2">
@@ -348,7 +368,7 @@ export function DsaTelemetry() {
                     RECENT ACCEPTED SUBMISSIONS
                   </div>
                   <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                    {LEETCODE_STATS.recentAc.slice(0, 6).map((ac) => (
+                    {lcRecentAc.slice(0, 6).map((ac) => (
                       <a
                         key={ac.slug}
                         href={`https://leetcode.com/problems/${ac.slug}/`}
@@ -430,7 +450,7 @@ WRONG_ANSWER  [█░░░░░░░░░░░░░░░░]   ${CODEFORC
                       onClick={() => setCfTagFilter('all')}
                       className="text-[var(--accent)] hover:underline cursor-pointer"
                     >
-                      SHOW ALL ({CODEFORCES_STATS.problems.length})
+                      SHOW ALL ({cfProblems.length})
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
