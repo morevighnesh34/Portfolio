@@ -1,141 +1,172 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Pause, Shuffle, StepForward, RotateCcw } from 'lucide-react';
+import {
+  Play,
+  Pause,
+  StepForward,
+  RotateCcw,
+  Copy,
+  Check,
+  ArrowUpRight,
+} from 'lucide-react';
+import { SOLVED_ALGO_ENTRIES, type LcAlgoId } from '../data/leetcodeSolutions';
 import { DraftingCell } from './AsciiFrame';
 import { playTick } from '../utils/sound';
 
-type LabMode = 'bsearch' | 'bfs' | 'quicksort';
+// ---------- 1. LC #1541 Visualizer ----------
+const PAREN_PRESETS = ['(()))', '))())(', '())', '(()))(()))'];
 
-// ---------- 1. Binary Search ----------
-const BS_ARRAY = [4, 9, 13, 18, 22, 27, 31, 36, 42, 49, 55, 61, 68, 74, 83, 91];
-
-function BinarySearchPanel() {
-  const [target, setTarget] = useState(55);
-  const [lo, setLo] = useState(0);
-  const [hi, setHi] = useState(BS_ARRAY.length - 1);
-  const [mid, setMid] = useState<number | null>(null);
-  const [foundIdx, setFoundIdx] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
-  const [steps, setSteps] = useState<string[]>([`INIT: lo=0, hi=${BS_ARRAY.length - 1}, target=${target}`]);
+function BalanceParensViz() {
+  const [input, setInput] = useState(PAREN_PRESETS[0]);
+  const [idx, setIdx] = useState(-1);
+  const [need, setNeed] = useState(0);
+  const [insertions, setInsertions] = useState(0);
+  const [log, setLog] = useState('Press RUN or STEP to trace greedy ")" pairing.');
   const [running, setRunning] = useState(false);
 
-  const reset = useCallback((nextTarget = target) => {
+  const done = idx >= input.length - 1 && idx !== -1;
+
+  const reset = (nextStr = input) => {
     setRunning(false);
-    setTarget(nextTarget);
-    setLo(0);
-    setHi(BS_ARRAY.length - 1);
-    setMid(null);
-    setFoundIdx(null);
-    setDone(false);
-    setSteps([`INIT: lo=0, hi=${BS_ARRAY.length - 1}, target=${nextTarget}`]);
-  }, [target]);
+    setInput(nextStr);
+    setIdx(-1);
+    setNeed(0);
+    setInsertions(0);
+    setLog(`Loaded "${nextStr}" — ready to scan left to right.`);
+  };
 
   const stepOnce = useCallback(() => {
-    if (done) return;
-    if (lo > hi) {
-      setDone(true);
+    const nextIdx = idx + 1;
+    if (nextIdx >= input.length) {
       setRunning(false);
-      setSteps((s) => [...s.slice(-4), `MISS: ${target} not in array`]);
-      playTick('alert');
+      playTick('confirm');
+      setLog(`DONE: insertions (${insertions}) + leftover need (${need}) = ${insertions + need}`);
       return;
     }
-    const m = (lo + hi) >> 1;
-    setMid(m);
-    const val = BS_ARRAY[m];
-    if (val === target) {
-      setFoundIdx(m);
-      setDone(true);
-      setRunning(false);
-      setSteps((s) => [...s.slice(-4), `mid=${m} (val=${val}) == ${target} → FOUND in O(log n)`]);
-      playTick('confirm');
-    } else if (val < target) {
-      setLo(m + 1);
-      setSteps((s) => [...s.slice(-4), `mid=${m} (val=${val}) < ${target} → lo=${m + 1}`]);
-      playTick('tap');
+    const ch = input[nextIdx];
+    let nextNeed = need;
+    let nextIns = insertions;
+    let note = '';
+
+    if (ch === '(') {
+      if (nextNeed % 2 === 1) {
+        nextIns++;
+        nextNeed--;
+        note = `odd need → insert ')', then '(' adds +2`;
+      } else {
+        note = `'(' opens pair → need += 2`;
+      }
+      nextNeed += 2;
     } else {
-      setHi(m - 1);
-      setSteps((s) => [...s.slice(-4), `mid=${m} (val=${val}) > ${target} → hi=${m - 1}`]);
+      nextNeed--;
+      if (nextNeed < 0) {
+        nextIns++;
+        nextNeed = 1;
+        note = `unmatched ')' → insert '(', still need 1 ')'`;
+      } else {
+        note = `matched ')' → need -= 1`;
+      }
+    }
+
+    setIdx(nextIdx);
+    setNeed(nextNeed);
+    setInsertions(nextIns);
+    if (nextIdx >= input.length - 1) {
+      setRunning(false);
+      setLog(
+        `[i=${nextIdx}] '${ch}' · ${note} → DONE: ${nextIns} + ${nextNeed} = ${nextIns + nextNeed}`
+      );
+      playTick('confirm');
+    } else {
+      setLog(`[i=${nextIdx}] '${ch}' · ${note} · ins=${nextIns}, need=${nextNeed}`);
       playTick('tap');
     }
-  }, [done, hi, lo, target]);
+  }, [idx, input, insertions, need]);
 
   useEffect(() => {
     if (!running || done) return;
-    const id = window.setTimeout(stepOnce, 520);
+    const id = window.setTimeout(stepOnce, 480);
     return () => window.clearTimeout(id);
   }, [running, done, stepOnce]);
 
-  const maxVal = BS_ARRAY[BS_ARRAY.length - 1];
-
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
-        <span>CLICK ANY BAR TO SET TARGET · CURRENT: <strong className="text-[var(--accent)]">{target}</strong></span>
-        <span>
-          lo={lo} · hi={hi} · mid={mid ?? '—'} ·{' '}
-          <strong className={foundIdx !== null ? 'text-[var(--ok)]' : 'text-[var(--ink)]'}>
-            {foundIdx !== null ? `FOUND @ [${foundIdx}]` : done ? 'NOT FOUND' : 'READY'}
-          </strong>
-        </span>
-      </div>
-
-      {/* Bar Array */}
-      <div
-        className="grid h-44 items-end gap-1 border border-[var(--line)] bg-[var(--bg-elev)] px-2 pb-2 pt-4 sm:gap-1.5 sm:px-3"
-        style={{ gridTemplateColumns: `repeat(${BS_ARRAY.length}, minmax(0, 1fr))` }}
-      >
-        {BS_ARRAY.map((val, idx) => {
-          const inRange = idx >= lo && idx <= hi;
-          const isMid = idx === mid;
-          const isFound = idx === foundIdx;
-          const isTarget = val === target;
-          const pct = Math.max(16, (val / maxVal) * 100);
-          return (
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px]">
+        <div className="flex flex-wrap gap-1.5">
+          {PAREN_PRESETS.map((p) => (
             <button
-              key={val}
+              key={p}
               type="button"
               onClick={() => {
                 playTick('switch');
-                reset(val);
+                reset(p);
               }}
-              className="group flex h-full flex-col items-center justify-end gap-1 cursor-pointer"
-              title={`Set target = ${val} (index ${idx})`}
+              className={`border px-2 py-0.5 transition-colors cursor-pointer ${
+                input === p
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--line-strong)]'
+              }`}
             >
-              <span className="font-mono-tech text-[8px] text-[var(--ink-faint)] sm:text-[9px]">
-                {isFound ? '★' : isMid ? '▼' : isTarget ? '·' : ''}
-              </span>
-              <span
-                style={{ height: `${pct}%` }}
-                className={`w-full border transition-all duration-200 ${
-                  isFound
-                    ? 'border-[var(--ok)] bg-[var(--ok)]'
-                    : isMid
-                      ? 'border-[var(--accent)] bg-[var(--accent)]'
-                      : isTarget && inRange
-                        ? 'border-[var(--warn)] bg-[var(--warn)]/75'
-                        : inRange
-                          ? 'border-[var(--line-strong)] bg-[var(--ink-secondary)]/85 group-hover:bg-[var(--accent)]'
-                          : 'border-[var(--line)] bg-[var(--line)]/45 opacity-35'
-                }`}
-              />
-              <span className="hidden font-mono-tech text-[9px] text-[var(--ink-faint)] sm:inline">
-                {val}
-              </span>
+              "{p}"
             </button>
+          ))}
+        </div>
+        <span className="text-[var(--ink-muted)]">
+          ANS: <strong className="text-[var(--ok)]">{insertions + (done ? need : 0)}</strong>
+        </span>
+      </div>
+
+      {/* Character Tape */}
+      <div className="flex flex-wrap items-center justify-center gap-1.5 border border-[var(--line)] bg-[var(--bg)] p-4">
+        {input.split('').map((ch, i) => {
+          const isCur = i === idx;
+          const isPast = i < idx;
+          return (
+            <div key={`${i}-${ch}`} className="flex flex-col items-center gap-1">
+              <span
+                className={`flex h-10 w-10 items-center justify-center border font-mono-tech text-base font-bold transition-colors ${
+                  isCur
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                    : isPast
+                      ? 'border-[var(--ok)]/60 bg-[var(--ok-soft)] text-[var(--ok)]'
+                      : 'border-[var(--line-strong)] bg-[var(--bg-elev)] text-[var(--ink)]'
+                }`}
+              >
+                {ch}
+              </span>
+              <span className="font-mono-tech text-[9px] text-[var(--ink-faint)]">
+                {isCur ? '▲' : i}
+              </span>
+            </div>
           );
         })}
       </div>
 
-      {/* Controls */}
+      {/* Live Registers */}
+      <div className="grid grid-cols-3 gap-2 font-mono-tech text-[11px]">
+        <div className="border border-[var(--line)] bg-[var(--bg)] p-2.5 text-center">
+          <span className="block text-[9px] text-[var(--ink-faint)]">PENDING ")" NEED</span>
+          <strong className="text-lg text-[var(--warn)]">{need}</strong>
+        </div>
+        <div className="border border-[var(--line)] bg-[var(--bg)] p-2.5 text-center">
+          <span className="block text-[9px] text-[var(--ink-faint)]">INSERTIONS</span>
+          <strong className="text-lg text-[var(--accent)]">{insertions}</strong>
+        </div>
+        <div className="border border-[var(--line)] bg-[var(--bg)] p-2.5 text-center">
+          <span className="block text-[9px] text-[var(--ink-faint)]">TOTAL COST</span>
+          <strong className="text-lg text-[var(--ok)]">{insertions + need}</strong>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => {
             playTick('confirm');
-            if (done) reset(target);
+            if (done) reset(input);
             setRunning((r) => !r);
           }}
-          className="inline-flex items-center gap-1.5 border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.1em] text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[10px] font-semibold uppercase text-white cursor-pointer"
         >
           {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
           {running ? 'PAUSE' : done ? 'REPLAY' : 'RUN'}
@@ -144,7 +175,7 @@ function BinarySearchPanel() {
           type="button"
           onClick={stepOnce}
           disabled={done || running}
-          className="inline-flex items-center gap-1.5 border border-[var(--line-strong)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-40 cursor-pointer"
+          className="inline-flex items-center gap-1.5 border border-[var(--line-strong)] bg-[var(--bg)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink)] disabled:opacity-40 cursor-pointer"
         >
           <StepForward className="h-3 w-3" />
           STEP
@@ -152,428 +183,280 @@ function BinarySearchPanel() {
         <button
           type="button"
           onClick={() => {
-            playTick('switch');
-            const pick = BS_ARRAY[Math.floor(Math.random() * BS_ARRAY.length)];
-            reset(pick);
-          }}
-          className="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink-muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)] cursor-pointer"
-        >
-          <Shuffle className="h-3 w-3" />
-          RANDOM TARGET
-        </button>
-        <button
-          type="button"
-          onClick={() => {
             playTick('tap');
-            reset(target);
+            reset(input);
           }}
-          className="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink-muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)] cursor-pointer"
+          className="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink-muted)] cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" />
           RESET
         </button>
       </div>
 
-      {/* Trace Log */}
-      <div className="border border-[var(--line)] bg-[var(--bg-elev)] p-3 font-mono-tech text-[10px] leading-[1.6] text-[var(--ink-secondary)]">
-        {steps.map((line, i) => (
-          <div key={`${i}-${line}`} className={i === steps.length - 1 ? 'text-[var(--ok)]' : 'text-[var(--ink-muted)]'}>
-            &gt; {line}
-          </div>
-        ))}
-      </div>
+      <p className="border border-[var(--line)] bg-[var(--bg)] px-3 py-2 font-mono-tech text-[10px] text-[var(--ok)]">
+        &gt; {log}
+      </p>
     </div>
   );
 }
 
-// ---------- 2. BFS Shortest-Path Grid ----------
-const ROWS = 9;
-const COLS = 20;
-const START_KEY = '4,1';
-const END_KEY = '4,18';
+// ---------- 2. LC #111 Binary Tree BFS Visualizer ----------
+const TREE_ORDER = [
+  { id: '3', depth: 1, queue: '[9, 20]', note: 'Pop 3 (has children) → enqueue 9, 20', leaf: false },
+  { id: '9', depth: 2, queue: '[20]', note: 'Pop 9 (no left, no right) → FIRST LEAF! Return depth 2', leaf: true },
+];
 
-function defaultWalls(): Set<string> {
-  return new Set([
-    '1,6', '2,6', '3,6', '4,6', '5,6', '6,6',
-    '2,10', '3,10', '4,10', '5,10', '6,10', '7,10',
-    '1,14', '2,14', '3,14', '4,14', '5,14',
-  ]);
-}
-
-function BfsMazePanel() {
-  const [walls, setWalls] = useState<Set<string>>(() => defaultWalls());
-  const [visited, setVisited] = useState<Set<string>>(new Set());
-  const [path, setPath] = useState<Set<string>>(new Set());
+function MinDepthTreeViz() {
+  const [step, setStep] = useState(-1);
   const [running, setRunning] = useState(false);
-  const [status, setStatus] = useState('Click cells to toggle walls, then run BFS shortest-path.');
-  const timerRef = useRef<number[]>([]);
 
-  const clearTimers = () => {
-    timerRef.current.forEach((id) => window.clearTimeout(id));
-    timerRef.current = [];
-  };
+  const cur = step >= 0 ? TREE_ORDER[step] : null;
+  const done = step >= TREE_ORDER.length - 1;
 
-  useEffect(() => () => clearTimers(), []);
-
-  const toggleWall = (r: number, c: number) => {
-    const key = `${r},${c}`;
-    if (key === START_KEY || key === END_KEY || running) return;
-    playTick('tap');
-    setVisited(new Set());
-    setPath(new Set());
-    setWalls((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  const runBfs = () => {
-    clearTimers();
-    setVisited(new Set());
-    setPath(new Set());
-    setRunning(true);
-    playTick('confirm');
-
-    const queue: string[] = [START_KEY];
-    const seen = new Set<string>([START_KEY]);
-    const parent = new Map<string, string>();
-    const order: string[] = [];
-    let found = false;
-
-    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-
-    while (queue.length > 0) {
-      const cur = queue.shift()!;
-      if (cur !== START_KEY && cur !== END_KEY) order.push(cur);
-      if (cur === END_KEY) {
-        found = true;
-        break;
-      }
-      const [r, c] = cur.split(',').map(Number);
-      for (const [dr, dc] of dirs) {
-        const nr = r + dr;
-        const nc = c + dc;
-        const nk = `${nr},${nc}`;
-        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
-        if (seen.has(nk) || walls.has(nk)) continue;
-        seen.add(nk);
-        parent.set(nk, cur);
-        queue.push(nk);
-      }
-    }
-
-    const shortest: string[] = [];
-    if (found) {
-      let node = parent.get(END_KEY);
-      while (node && node !== START_KEY) {
-        shortest.push(node);
-        node = parent.get(node);
-      }
-      shortest.reverse();
-    }
-
-    const visAccum = new Set<string>();
-    const chunk = 3;
-    let delay = 0;
-
-    for (let i = 0; i < order.length; i += chunk) {
-      const slice = order.slice(i, i + chunk);
-      delay += 22;
-      const t = window.setTimeout(() => {
-        slice.forEach((k) => visAccum.add(k));
-        setVisited(new Set(visAccum));
-      }, delay);
-      timerRef.current.push(t);
-    }
-
-    const finalT = window.setTimeout(() => {
-      if (found) {
-        setPath(new Set(shortest));
-        setStatus(`REACHED E · visited ${order.length} nodes · shortest path ${shortest.length + 1} steps`);
+  useEffect(() => {
+    if (!running || done) return;
+    const id = window.setTimeout(() => {
+      const next = step + 1;
+      setStep(next);
+      if (next >= TREE_ORDER.length - 1) {
+        setRunning(false);
         playTick('confirm');
       } else {
-        setStatus(`BLOCKED · visited ${order.length} nodes · no valid path to E`);
-        playTick('alert');
+        playTick('tap');
       }
-      setRunning(false);
-    }, delay + 60);
-    timerRef.current.push(finalT);
-  };
+    }, 750);
+    return () => window.clearTimeout(id);
+  }, [running, step, done]);
 
-  const randomMaze = () => {
-    clearTimers();
-    setRunning(false);
-    setVisited(new Set());
-    setPath(new Set());
-    playTick('switch');
-    const next = new Set<string>();
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const key = `${r},${c}`;
-        if (key === START_KEY || key === END_KEY) continue;
-        if (Math.random() < 0.28) next.add(key);
-      }
-    }
-    setWalls(next);
-    setStatus('Random obstacle field generated — hit RUN BFS.');
+  const nodeStyle = (id: string) => {
+    if (cur?.id === id && cur.leaf) return 'border-[var(--ok)] bg-[var(--ok)] text-black font-bold';
+    if (cur?.id === id) return 'border-[var(--accent)] bg-[var(--accent)] text-white font-bold';
+    if (id === '3' && step >= 1) return 'border-[var(--ok)]/60 bg-[var(--ok-soft)] text-[var(--ok)]';
+    if ((id === '9' || id === '20') && step >= 0)
+      return 'border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]';
+    return 'border-[var(--line-strong)] bg-[var(--bg-elev)] text-[var(--ink-secondary)]';
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
-        <span>S=START · E=EXIT · █=WALL · ·=VISITED · *=SHORTEST</span>
-        <span className="text-[var(--ink)]">{status}</span>
-      </div>
+      {/* Crisp Tree Topology Diagram */}
+      <div className="border border-[var(--line)] bg-[var(--bg)] p-4 font-mono-tech text-xs">
+        <div className="mb-2 flex items-center justify-between text-[10px] text-[var(--ink-faint)]">
+          <span>TREE: [3, 9, 20, null, null, 15, 7]</span>
+          <span>QUEUE: {cur ? cur.queue : '[3]'}</span>
+        </div>
 
-      <div className="overflow-x-auto border border-[var(--line)] bg-[var(--bg-elev)] p-2">
-        <div
-          className="grid gap-[2px]"
-          style={{ gridTemplateColumns: `repeat(${COLS}, minmax(16px, 1fr))` }}
-        >
-          {Array.from({ length: ROWS * COLS }).map((_, i) => {
-            const r = Math.floor(i / COLS);
-            const c = i % COLS;
-            const key = `${r},${c}`;
-            const isStart = key === START_KEY;
-            const isEnd = key === END_KEY;
-            const isWall = walls.has(key);
-            const isPath = path.has(key);
-            const isVis = visited.has(key);
+        <div className="mx-auto flex max-w-[300px] flex-col items-center gap-3 py-2">
+          {/* Level 1 */}
+          <div className="flex items-center gap-2">
+            <span className={`flex h-9 w-9 items-center justify-center border ${nodeStyle('3')}`}>
+              3
+            </span>
+            <span className="text-[9px] text-[var(--ink-faint)]">D=1</span>
+          </div>
+          <span className="text-[10px] text-[var(--line-strong)]">╱ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ╲</span>
 
-            let glyph = '';
-            let cls = 'bg-[var(--bg)] text-[var(--ink-faint)] hover:border-[var(--accent)]';
-            if (isStart) {
-              glyph = 'S';
-              cls = 'bg-[var(--ok)] text-black font-bold';
-            } else if (isEnd) {
-              glyph = 'E';
-              cls = 'bg-[var(--accent)] text-white font-bold';
-            } else if (isWall) {
-              glyph = '█';
-              cls = 'bg-[var(--line-strong)] text-[var(--ink-muted)]';
-            } else if (isPath) {
-              glyph = '*';
-              cls = 'bg-[var(--ok-soft)] text-[var(--ok)] font-bold border-[var(--ok)]';
-            } else if (isVis) {
-              glyph = '·';
-              cls = 'bg-[var(--accent-soft)] text-[var(--accent)]';
-            }
+          {/* Level 2 */}
+          <div className="flex w-full items-center justify-around">
+            <div className="flex flex-col items-center gap-1">
+              <span className={`flex h-9 w-9 items-center justify-center border ${nodeStyle('9')}`}>
+                9
+              </span>
+              <span className="text-[9px] text-[var(--ok)]">{step >= 1 ? '★ LEAF D=2' : 'D=2'}</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <span className={`flex h-9 w-9 items-center justify-center border ${nodeStyle('20')}`}>
+                20
+              </span>
+              <span className="text-[9px] text-[var(--ink-faint)]">skipped</span>
+            </div>
+          </div>
 
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => toggleWall(r, c)}
-                className={`flex aspect-square items-center justify-center border border-[var(--line)] font-mono-tech text-[10px] transition-colors cursor-pointer ${cls}`}
-                aria-label={`Grid cell ${r},${c}`}
-              >
-                {glyph}
-              </button>
-            );
-          })}
+          <span className="ml-24 text-[10px] text-[var(--line-strong)]">╱ &nbsp;&nbsp; ╲</span>
+
+          {/* Level 3 (never visited because BFS exits early!) */}
+          <div className="ml-24 flex items-center gap-6 opacity-45">
+            <span className={`flex h-8 w-8 items-center justify-center border text-[11px] ${nodeStyle('15')}`}>
+              15
+            </span>
+            <span className={`flex h-8 w-8 items-center justify-center border text-[11px] ${nodeStyle('7')}`}>
+              7
+            </span>
+          </div>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={runBfs}
-          disabled={running}
-          className="inline-flex items-center gap-1.5 border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.1em] text-white disabled:opacity-50 cursor-pointer"
+          onClick={() => {
+            playTick('confirm');
+            if (done) setStep(-1);
+            setRunning(true);
+          }}
+          className="inline-flex items-center gap-1.5 border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[10px] font-semibold uppercase text-white cursor-pointer"
         >
           <Play className="h-3 w-3" />
-          RUN BFS
-        </button>
-        <button
-          type="button"
-          onClick={randomMaze}
-          className="inline-flex items-center gap-1.5 border border-[var(--line-strong)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer"
-        >
-          <Shuffle className="h-3 w-3" />
-          RANDOMIZE
+          {done ? 'REPLAY BFS' : 'RUN BFS'}
         </button>
         <button
           type="button"
           onClick={() => {
-            clearTimers();
+            if (!done) {
+              setStep((s) => s + 1);
+              playTick('tap');
+            }
+          }}
+          disabled={done}
+          className="inline-flex items-center gap-1.5 border border-[var(--line-strong)] bg-[var(--bg)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink)] disabled:opacity-40 cursor-pointer"
+        >
+          <StepForward className="h-3 w-3" />
+          STEP
+        </button>
+        <button
+          type="button"
+          onClick={() => {
             setRunning(false);
-            setWalls(defaultWalls());
-            setVisited(new Set());
-            setPath(new Set());
-            setStatus('Default maze restored.');
+            setStep(-1);
             playTick('tap');
           }}
-          className="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+          className="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink-muted)] cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" />
-          DEFAULT
+          RESET
         </button>
       </div>
+
+      <p className="border border-[var(--line)] bg-[var(--bg)] px-3 py-2 font-mono-tech text-[10px] text-[var(--ok)]">
+        &gt; {cur ? cur.note : 'BFS stops at the shallowest leaf — nodes 15 & 7 never even need visiting.'}
+      </p>
     </div>
   );
 }
 
-// ---------- 3. Quicksort Trace ----------
-interface SortSnap {
-  arr: number[];
-  pivot: number;
-  compare: number[];
-  sorted: number[];
-  comps: number;
-  swaps: number;
-}
+// ---------- 3. LC #441 Arranging Coins Visualizer ----------
+const COIN_PRESETS = [5, 8, 12, 18, 25];
 
-function makeArray(): number[] {
-  return Array.from({ length: 18 }, () => Math.floor(Math.random() * 82) + 12);
-}
+function ArrangingCoinsViz() {
+  const [n, setN] = useState(12);
+  const [lo, setLo] = useState(1);
+  const [hi, setHi] = useState(12);
+  const [mid, setMid] = useState<number | null>(null);
+  const [ans, setAns] = useState(0);
+  const [done, setDone] = useState(false);
+  const [log, setLog] = useState('Click STEP or RUN to binary-search full staircase rows.');
+  const [running, setRunning] = useState(false);
 
-function buildQuickSortFrames(input: number[]): SortSnap[] {
-  const a = [...input];
-  const frames: SortSnap[] = [];
-  const sortedSet = new Set<number>();
-  let comps = 0;
-  let swaps = 0;
-
-  const snap = (pivot: number, compare: number[]) => {
-    frames.push({
-      arr: [...a],
-      pivot,
-      compare,
-      sorted: [...sortedSet],
-      comps,
-      swaps,
-    });
+  const reset = (nextN = n) => {
+    setRunning(false);
+    setN(nextN);
+    setLo(1);
+    setHi(nextN);
+    setMid(null);
+    setAns(0);
+    setDone(false);
+    setLog(`Target n=${nextN} coins · searching k in [1, ${nextN}]`);
   };
 
-  const partition = (lo: number, hi: number) => {
-    const pv = a[hi];
-    let i = lo;
-    for (let j = lo; j < hi; j++) {
-      comps++;
-      snap(hi, [i, j]);
-      if (a[j] < pv) {
-        [a[i], a[j]] = [a[j], a[i]];
-        swaps++;
-        snap(hi, [i, j]);
-        i++;
-      }
-    }
-    [a[i], a[hi]] = [a[hi], a[i]];
-    swaps++;
-    sortedSet.add(i);
-    snap(i, []);
-    return i;
-  };
-
-  const qs = (lo: number, hi: number) => {
-    if (lo > hi) return;
-    if (lo === hi) {
-      sortedSet.add(lo);
-      snap(-1, []);
+  const stepOnce = useCallback(() => {
+    if (done) return;
+    if (lo > hi) {
+      setDone(true);
+      setRunning(false);
+      setLog(`FOUND: ${ans} complete rows (${(ans * (ans + 1)) / 2} used, ${n - (ans * (ans + 1)) / 2} left over)`);
+      playTick('confirm');
       return;
     }
-    const p = partition(lo, hi);
-    qs(lo, p - 1);
-    qs(p + 1, hi);
-  };
-
-  qs(0, a.length - 1);
-  return frames;
-}
-
-function QuickSortPanel() {
-  const [baseArr, setBaseArr] = useState<number[]>(() => [48, 22, 87, 15, 63, 39, 91, 29, 54, 72, 18, 68, 34, 81, 25, 59, 44, 76]);
-  const [frame, setFrame] = useState<SortSnap>({
-    arr: [48, 22, 87, 15, 63, 39, 91, 29, 54, 72, 18, 68, 34, 81, 25, 59, 44, 76],
-    pivot: -1,
-    compare: [],
-    sorted: [],
-    comps: 0,
-    swaps: 0,
-  });
-  const [running, setRunning] = useState(false);
-  const timerRef = useRef<number | null>(null);
+    const m = Math.floor((lo + hi) / 2);
+    const need = (m * (m + 1)) / 2;
+    setMid(m);
+    if (need <= n) {
+      setAns(m);
+      setLo(m + 1);
+      setLog(`mid=${m} → ${m}·${m + 1}/2 = ${need} <= ${n} ✓ (ans=${m}, lo=${m + 1})`);
+      playTick('tap');
+    } else {
+      setHi(m - 1);
+      setLog(`mid=${m} → ${m}·${m + 1}/2 = ${need} > ${n} ✗ (hi=${m - 1})`);
+      playTick('tap');
+    }
+  }, [ans, done, hi, lo, n]);
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
+    if (!running || done) return;
+    const id = window.setTimeout(stepOnce, 520);
+    return () => window.clearTimeout(id);
+  }, [running, done, stepOnce]);
 
-  const stop = () => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setRunning(false);
-  };
-
-  const shuffle = () => {
-    stop();
-    playTick('switch');
-    const next = makeArray();
-    setBaseArr(next);
-    setFrame({ arr: next, pivot: -1, compare: [], sorted: [], comps: 0, swaps: 0 });
-  };
-
-  const runSort = () => {
-    stop();
-    playTick('confirm');
-    const snaps = buildQuickSortFrames(baseArr);
-    setRunning(true);
-    let idx = 0;
-
-    const advance = () => {
-      if (idx >= snaps.length) {
-        setRunning(false);
-        playTick('confirm');
-        return;
-      }
-      setFrame(snaps[idx]);
-      idx++;
-      timerRef.current = window.setTimeout(advance, 55);
-    };
-    advance();
-  };
-
-  const maxV = Math.max(...frame.arr, 1);
+  const maxRows = Math.floor((Math.sqrt(1 + 8 * n) - 1) / 2) + 1;
+  let used = 0;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
-        <span>LOMUTO PARTITION · PIVOT=VERMILION · COMPARE=AMBER · SORTED=GREEN</span>
-        <span>
-          COMPS: <strong className="text-[var(--ink)]">{frame.comps}</strong> · SWAPS:{' '}
-          <strong className="text-[var(--ink)]">{frame.swaps}</strong>
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px]">
+        <div className="flex flex-wrap gap-1.5">
+          {COIN_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => {
+                playTick('switch');
+                reset(preset);
+              }}
+              className={`border px-2 py-0.5 cursor-pointer ${
+                n === preset
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink-muted)]'
+              }`}
+            >
+              n={preset}
+            </button>
+          ))}
+        </div>
+        <span className="text-[var(--ink-muted)]">
+          lo={lo} · hi={hi} · mid={mid ?? '—'} · ans=<strong className="text-[var(--ok)]">{ans}</strong>
         </span>
       </div>
 
-      <div
-        className="grid h-44 items-end gap-1 border border-[var(--line)] bg-[var(--bg-elev)] px-2 pb-2 pt-4 sm:gap-1.5 sm:px-3"
-        style={{ gridTemplateColumns: `repeat(${frame.arr.length}, minmax(0, 1fr))` }}
-      >
-        {frame.arr.map((val, idx) => {
-          const isSorted = frame.sorted.includes(idx);
-          const isPivot = frame.pivot === idx;
-          const isCmp = frame.compare.includes(idx);
+      {/* Coin Staircase */}
+      <div className="space-y-1.5 border border-[var(--line)] bg-[var(--bg)] p-4 font-mono-tech text-[11px]">
+        {Array.from({ length: Math.min(maxRows, 7) }).map((_, rIdx) => {
+          const rowLen = rIdx + 1;
+          const rowStart = used;
+          used += rowLen;
+          const filledInRow = Math.max(0, Math.min(rowLen, n - rowStart));
+          const isComplete = filledInRow === rowLen;
+          const isMidRow = mid === rowLen;
           return (
-            <div key={idx} className="flex h-full flex-col items-center justify-end gap-1">
+            <div key={rowLen} className="flex items-center gap-2">
               <span
-                style={{ height: `${Math.max(12, (val / maxV) * 100)}%` }}
-                className={`w-full border transition-all duration-75 ${
-                  isPivot
-                    ? 'border-[var(--accent)] bg-[var(--accent)]'
-                    : isCmp
-                      ? 'border-[var(--warn)] bg-[var(--warn)]'
-                      : isSorted
-                        ? 'border-[var(--ok)] bg-[var(--ok)]'
-                        : 'border-[var(--line-strong)] bg-[var(--ink-secondary)]/75'
+                className={`w-10 text-[10px] ${
+                  isMidRow ? 'font-bold text-[var(--accent)]' : 'text-[var(--ink-faint)]'
                 }`}
-              />
-              <span className="hidden font-mono-tech text-[8px] text-[var(--ink-faint)] sm:inline">
-                {val}
+              >
+                R{rowLen}{isMidRow ? '◄' : ''}
+              </span>
+              <div className="flex gap-1.5">
+                {Array.from({ length: rowLen }).map((__, cIdx) => {
+                  const hasCoin = cIdx < filledInRow;
+                  return (
+                    <span
+                      key={cIdx}
+                      className={`flex h-4 w-4 items-center justify-center border text-[9px] ${
+                        hasCoin
+                          ? isComplete
+                            ? 'border-[var(--ok)] bg-[var(--ok)]/20 text-[var(--ok)]'
+                            : 'border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]'
+                          : 'border-dashed border-[var(--line-strong)] text-[var(--ink-faint)]'
+                      }`}
+                    >
+                      {hasCoin ? '●' : '·'}
+                    </span>
+                  );
+                })}
+              </div>
+              <span className="ml-auto text-[9px] text-[var(--ink-faint)]">
+                {isComplete ? 'FULL' : `${filledInRow}/${rowLen}`}
               </span>
             </div>
           );
@@ -583,28 +466,231 @@ function QuickSortPanel() {
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={runSort}
-          disabled={running}
-          className="inline-flex items-center gap-1.5 border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[10px] font-semibold uppercase tracking-[0.1em] text-white disabled:opacity-50 cursor-pointer"
+          onClick={() => {
+            playTick('confirm');
+            if (done) reset(n);
+            setRunning((r) => !r);
+          }}
+          className="inline-flex items-center gap-1.5 border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[10px] font-semibold uppercase text-white cursor-pointer"
         >
-          <Play className="h-3 w-3" />
-          {running ? 'SORTING…' : 'RUN QUICKSORT'}
+          {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+          {running ? 'PAUSE' : done ? 'REPLAY' : 'RUN'}
         </button>
         <button
           type="button"
-          onClick={shuffle}
-          className="inline-flex items-center gap-1.5 border border-[var(--line-strong)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink)] hover:border-[var(--accent)] cursor-pointer"
+          onClick={stepOnce}
+          disabled={done || running}
+          className="inline-flex items-center gap-1.5 border border-[var(--line-strong)] bg-[var(--bg)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink)] disabled:opacity-40 cursor-pointer"
         >
-          <Shuffle className="h-3 w-3" />
-          SHUFFLE
+          <StepForward className="h-3 w-3" />
+          STEP
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            playTick('tap');
+            reset(n);
+          }}
+          className="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink-muted)] cursor-pointer"
+        >
+          <RotateCcw className="h-3 w-3" />
+          RESET
         </button>
       </div>
+
+      <p className="border border-[var(--line)] bg-[var(--bg)] px-3 py-2 font-mono-tech text-[10px] text-[var(--ok)]">
+        &gt; {log}
+      </p>
+    </div>
+  );
+}
+
+// ---------- 4. LC #455 Assign Cookies Visualizer ----------
+const GREED = [1, 2, 3, 5];
+const COOKIES = [1, 1, 3, 4, 6];
+
+function AssignCookiesViz() {
+  const [child, setChild] = useState(0);
+  const [cookie, setCookie] = useState(0);
+  const [matched, setMatched] = useState<Array<[number, number]>>([]);
+  const [running, setRunning] = useState(false);
+  const [log, setLog] = useState('Sorted g=[1,2,3,5], s=[1,1,3,4,6] — match greedily.');
+
+  const done = child >= GREED.length || cookie >= COOKIES.length;
+
+  const reset = () => {
+    setRunning(false);
+    setChild(0);
+    setCookie(0);
+    setMatched([]);
+    setLog('Sorted g=[1,2,3,5], s=[1,1,3,4,6] — match greedily.');
+  };
+
+  const stepOnce = useCallback(() => {
+    if (child >= GREED.length || cookie >= COOKIES.length) {
+      setRunning(false);
+      return;
+    }
+    if (COOKIES[cookie] >= GREED[child]) {
+      setMatched((m) => [...m, [child, cookie]]);
+      setLog(`s[${cookie}]=${COOKIES[cookie]} >= g[${child}]=${GREED[child]} → MATCH! child++, cookie++`);
+      const nc = child + 1;
+      const nk = cookie + 1;
+      setChild(nc);
+      setCookie(nk);
+      if (nc >= GREED.length || nk >= COOKIES.length) setRunning(false);
+      playTick('confirm');
+    } else {
+      setLog(`s[${cookie}]=${COOKIES[cookie]} < g[${child}]=${GREED[child]} → too small, cookie++`);
+      const nk = cookie + 1;
+      setCookie(nk);
+      if (nk >= COOKIES.length) setRunning(false);
+      playTick('tap');
+    }
+  }, [child, cookie]);
+
+  useEffect(() => {
+    if (!running || done) return;
+    const id = window.setTimeout(stepOnce, 580);
+    return () => window.clearTimeout(id);
+  }, [running, done, stepOnce]);
+
+  const matchedChildren = new Set(matched.map(([c]) => c));
+  const matchedCookies = new Set(matched.map(([, k]) => k));
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 border border-[var(--line)] bg-[var(--bg)] p-4 font-mono-tech text-[11px] sm:grid-cols-2">
+        <div className="space-y-2">
+          <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+            CHILDREN GREED (g)
+          </span>
+          <div className="space-y-1.5">
+            {GREED.map((g, i) => {
+              const isCur = !done && i === child;
+              const isOk = matchedChildren.has(i);
+              return (
+                <div key={i} className="flex items-center gap-2">
+                  <span className={`w-8 text-[10px] ${isCur ? 'text-[var(--accent)] font-bold' : 'text-[var(--ink-faint)]'}`}>
+                    g[{i}]
+                  </span>
+                  <div className="h-5 flex-1 border border-[var(--line)] bg-[var(--bg-elev)]">
+                    <div
+                      style={{ width: `${(g / 6) * 100}%` }}
+                      className={`flex h-full items-center justify-end pr-1.5 text-[10px] font-bold transition-colors ${
+                        isOk
+                          ? 'bg-[var(--ok)] text-black'
+                          : isCur
+                            ? 'bg-[var(--accent)] text-white'
+                            : 'bg-[var(--line-strong)] text-[var(--ink)]'
+                      }`}
+                    >
+                      {g}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+            COOKIE SIZES (s)
+          </span>
+          <div className="space-y-1.5">
+            {COOKIES.map((s, j) => {
+              const isCur = !done && j === cookie;
+              const isOk = matchedCookies.has(j);
+              const isSkip = !isOk && j < cookie;
+              return (
+                <div key={j} className="flex items-center gap-2">
+                  <span className={`w-8 text-[10px] ${isCur ? 'text-[var(--accent)] font-bold' : 'text-[var(--ink-faint)]'}`}>
+                    s[{j}]
+                  </span>
+                  <div className="h-5 flex-1 border border-[var(--line)] bg-[var(--bg-elev)]">
+                    <div
+                      style={{ width: `${(s / 6) * 100}%` }}
+                      className={`flex h-full items-center justify-end pr-1.5 text-[10px] font-bold transition-colors ${
+                        isOk
+                          ? 'bg-[var(--ok)] text-black'
+                          : isCur
+                            ? 'bg-[var(--warn)] text-black'
+                            : isSkip
+                              ? 'bg-[var(--line)]/50 text-[var(--ink-faint)] opacity-45'
+                              : 'bg-[var(--line-strong)] text-[var(--ink)]'
+                      }`}
+                    >
+                      {s}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              playTick('confirm');
+              if (done) reset();
+              setRunning((r) => !r);
+            }}
+            className="inline-flex items-center gap-1.5 border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[10px] font-semibold uppercase text-white cursor-pointer"
+          >
+            {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+            {running ? 'PAUSE' : done ? 'REPLAY' : 'RUN'}
+          </button>
+          <button
+            type="button"
+            onClick={stepOnce}
+            disabled={done || running}
+            className="inline-flex items-center gap-1.5 border border-[var(--line-strong)] bg-[var(--bg)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink)] disabled:opacity-40 cursor-pointer"
+          >
+            <StepForward className="h-3 w-3" />
+            STEP
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playTick('tap');
+              reset();
+            }}
+            className="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink-muted)] cursor-pointer"
+          >
+            <RotateCcw className="h-3 w-3" />
+            RESET
+          </button>
+        </div>
+
+        <span className="font-mono-tech text-xs text-[var(--ok)]">
+          CONTENT: <strong>{matched.length}</strong> / {GREED.length}
+        </span>
+      </div>
+
+      <p className="border border-[var(--line)] bg-[var(--bg)] px-3 py-2 font-mono-tech text-[10px] text-[var(--ok)]">
+        &gt; {log}
+      </p>
     </div>
   );
 }
 
 export function AlgoLab() {
-  const [mode, setMode] = useState<LabMode>('bsearch');
+  const [selectedId, setSelectedId] = useState<LcAlgoId>('lc1541');
+  const [copied, setCopied] = useState(false);
+
+  const entry = SOLVED_ALGO_ENTRIES.find((e) => e.id === selectedId) ?? SOLVED_ALGO_ENTRIES[0];
+
+  const copyCode = () => {
+    playTick('confirm');
+    navigator.clipboard?.writeText(entry.code).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  };
 
   return (
     <motion.div
@@ -617,42 +703,38 @@ export function AlgoLab() {
     >
       <DraftingCell
         crosshairs
-        label="ALGO_LAB // INTERACTIVE COMPLEXITY SANDBOX"
-        labelRight="ZERO LIBRARIES · PURE TS"
+        label="ALGO_LAB // SOLVED LEETCODE WALKTHROUGHS"
+        labelRight="CODE + LIVE VISUALIZER"
         className="console-scanlines bg-[var(--bg)]"
       >
         <div className="p-5 sm:p-6">
-          <div className="mb-5 flex flex-col justify-between gap-3 border-b border-[var(--line)] pb-4 sm:flex-row sm:items-center">
+          {/* Header + 4 Problem Tabs */}
+          <div className="mb-5 flex flex-col justify-between gap-4 border-b border-[var(--line)] pb-4 lg:flex-row lg:items-end">
             <div>
               <h3 className="font-display text-xl font-bold text-[var(--ink)]">
-                Live Algorithm Console
+                Selected Solved Problems
               </h3>
               <p className="mt-0.5 font-mono-tech text-[11px] text-[var(--ink-muted)]">
-                Step through binary search, shortest-path BFS, and Lomuto quicksort directly on
-                the grid.
+                Four popular problems accepted on LeetCode (`Vighnesh1234`) — code first, then
+                interactive state graph.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Algorithm sandbox mode">
-              {(
-                [
-                  { id: 'bsearch', label: 'BINARY_SEARCH' },
-                  { id: 'bfs', label: 'BFS_MAZE' },
-                  { id: 'quicksort', label: 'QUICKSORT' },
-                ] as Array<{ id: LabMode; label: string }>
-              ).map((tab) => {
-                const active = tab.id === mode;
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Solved LeetCode problems">
+              {SOLVED_ALGO_ENTRIES.map((item) => {
+                const active = item.id === entry.id;
                 return (
                   <button
-                    key={tab.id}
+                    key={item.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
                     onClick={() => {
                       playTick('switch');
-                      setMode(tab.id);
+                      setSelectedId(item.id);
+                      setCopied(false);
                     }}
-                    className={`relative border px-3 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.1em] transition-colors cursor-pointer ${
+                    className={`relative border px-2.5 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.08em] transition-colors cursor-pointer ${
                       active
                         ? 'border-[var(--accent)] text-white'
                         : 'border-[var(--line)] bg-[var(--bg-elev)] text-[var(--ink-muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]'
@@ -665,7 +747,7 @@ export function AlgoLab() {
                         className="absolute inset-0 bg-[var(--accent)]"
                       />
                     )}
-                    <span className="relative z-10">{tab.label}</span>
+                    <span className="relative z-10">LC #{item.lcNumber}</span>
                   </button>
                 );
               })}
@@ -674,15 +756,97 @@ export function AlgoLab() {
 
           <AnimatePresence mode="wait">
             <motion.div
-              key={mode}
+              key={entry.id}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16 }}
+              className="space-y-5"
             >
-              {mode === 'bsearch' && <BinarySearchPanel />}
-              {mode === 'bfs' && <BfsMazePanel />}
-              {mode === 'quicksort' && <QuickSortPanel />}
+              {/* Active Problem Meta Row */}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[10px]">
+                    <span className="text-[var(--accent)] font-bold">#{entry.lcNumber}</span>
+                    <span
+                      className={`border px-1.5 py-0.5 uppercase ${
+                        entry.difficulty === 'Medium'
+                          ? 'border-[var(--warn)] text-[var(--warn)]'
+                          : 'border-[var(--ok)] text-[var(--ok)]'
+                      }`}
+                    >
+                      {entry.difficulty}
+                    </span>
+                    <span className="text-[var(--ink-faint)]">AC {entry.solvedDate}</span>
+                    <span className="text-[var(--ink-faint)]">·</span>
+                    <span className="text-[var(--ink-muted)]">
+                      Time {entry.complexity.time} / Space {entry.complexity.space}
+                    </span>
+                  </div>
+                  <h4 className="mt-1.5 font-display text-lg font-semibold text-[var(--ink)]">
+                    {entry.title}
+                  </h4>
+                  <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    {entry.idea}
+                  </p>
+                </div>
+
+                <a
+                  href={`https://leetcode.com/problems/${entry.slug}/`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 border border-[var(--line-strong)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono-tech text-[10px] uppercase text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  LEETCODE <ArrowUpRight className="h-3 w-3" />
+                </a>
+              </div>
+
+              {/* Code first, then interactive graph */}
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                {/* Code Panel */}
+                <div className="flex flex-col border border-[var(--line)] bg-[var(--bg-elev)] lg:col-span-5">
+                  <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2 font-mono-tech text-[10px] text-[var(--ink-faint)]">
+                    <span>REFERENCE SOLUTION (C++)</span>
+                    <button
+                      type="button"
+                      onClick={copyCode}
+                      className="inline-flex items-center gap-1 text-[var(--ink-muted)] hover:text-[var(--accent)] cursor-pointer"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="h-3 w-3 text-[var(--ok)]" />
+                          <span className="text-[var(--ok)]">COPIED</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          COPY
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="flex-1 overflow-x-auto p-3.5 font-mono-tech text-[11px] leading-[1.6] text-[var(--ink-secondary)]">
+                    <code>{entry.code}</code>
+                  </pre>
+                  <div className="border-t border-[var(--line)] px-3 py-2 font-mono-tech text-[9px] text-[var(--ink-faint)]">
+                    LeetCode hides raw submission code behind login — edit{' '}
+                    <span className="text-[var(--ink-muted)]">src/data/leetcodeSolutions.ts</span>{' '}
+                    to drop in your exact submission.
+                  </div>
+                </div>
+
+                {/* Live Graph / Visualizer Panel */}
+                <div className="border border-[var(--line)] bg-[var(--bg-elev)] p-4 lg:col-span-7">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-2 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-faint)]">
+                    <span>INTERACTIVE EXECUTION GRAPH</span>
+                    <span className="text-[var(--accent)]">{entry.tags.join(' · ')}</span>
+                  </div>
+                  {entry.id === 'lc1541' && <BalanceParensViz />}
+                  {entry.id === 'lc111' && <MinDepthTreeViz />}
+                  {entry.id === 'lc441' && <ArrangingCoinsViz />}
+                  {entry.id === 'lc455' && <AssignCookiesViz />}
+                </div>
+              </div>
             </motion.div>
           </AnimatePresence>
         </div>

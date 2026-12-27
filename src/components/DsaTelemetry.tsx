@@ -149,9 +149,9 @@ export function DsaTelemetry() {
               [ 02 ] // DSA &amp; COMPETITIVE TELEMETRY
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-[-0.03em] text-[var(--ink)] sm:text-5xl">
-              Algorithms in{' '}
+              Problem solving,{' '}
               <span className="font-serif-accent font-normal italic text-[var(--ink-secondary)]">
-                C++20, measured honestly.
+                measured honestly.
               </span>
             </h2>
           </div>

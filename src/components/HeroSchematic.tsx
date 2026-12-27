@@ -205,7 +205,7 @@ function TopologyViewport({ onSelectProject }: { onSelectProject: (id: ProjectId
       <div className="my-4 space-y-2.5 font-mono-tech text-[11px] sm:text-xs">
         <div className="flex items-center justify-between border border-dashed border-[var(--line-strong)] bg-[var(--bg-elev)] px-3 py-1.5 text-[10px] text-[var(--ink-muted)]">
           <span>[ CORE: @morevighnesh34 ]</span>
-          <span className="text-[var(--accent)]">C++20 · PY · JAVA · KT · TS</span>
+          <span className="text-[var(--accent)]">PY · JAVA · KT · TS · C++</span>
         </div>
 
         <div className="space-y-2 pl-2 sm:pl-4">
@@ -320,12 +320,24 @@ function MumbaiTransitViewport() {
       </div>
 
       <div className="flex items-center justify-between border-t border-[var(--line)] pt-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
-        <span>DSA: C++20 · LC {LEETCODE_STATS.solved.all} · CF {CODEFORCES_STATS.accepted}</span>
+        <span>DSA: LC {LEETCODE_STATS.solved.all} · CF {CODEFORCES_STATS.accepted}</span>
         <span className="text-[var(--ok)]">STREAK {LEETCODE_STATS.streak}D</span>
       </div>
     </div>
   );
 }
+
+const NAME_SCRIPTS = [
+  { code: 'EN', label: 'English', line1: 'VIGHNESH', line2: 'MORE', rtl: false },
+  { code: 'MR', label: 'Marathi / Devanagari', line1: 'विघ्नेश', line2: 'मोरे', rtl: false },
+  { code: 'JA', label: 'Japanese', line1: 'ヴィグネッシュ', line2: 'モレ', rtl: false },
+  { code: 'KO', label: 'Korean', line1: '비그네쉬', line2: '모레', rtl: false },
+  { code: 'AR', label: 'Arabic', line1: 'فيغنيش', line2: 'موري', rtl: true },
+  { code: 'RU', label: 'Russian', line1: 'ВИГНЕШ', line2: 'МОРЕ', rtl: false },
+  { code: 'EL', label: 'Greek', line1: 'ΒΙΓΚΝΕΣ', line2: 'ΜΟΡΕ', rtl: false },
+  { code: 'TA', label: 'Tamil', line1: 'விக்னேஷ்', line2: 'மோரே', rtl: false },
+  { code: 'ZH', label: 'Mandarin', line1: '维格内什', line2: '莫雷', rtl: false },
+] as const;
 
 export function HeroSchematic({
   theme,
@@ -336,8 +348,10 @@ export function HeroSchematic({
 }: HeroSchematicProps) {
   const [view, setView] = useState<ConsoleView>('topology');
   const [copiedPhone, setCopiedPhone] = useState(false);
+  const [langIdx, setLangIdx] = useState(0);
 
   const syncedDate = ghSync.syncedAt.slice(0, 10);
+  const currentName = NAME_SCRIPTS[langIdx];
 
   const handleCopyPhone = () => {
     onCopy(PROFILE.phoneFormatted, 'Phone number copied');
@@ -388,18 +402,64 @@ export function HeroSchematic({
                 MCA Y1 · NMITD DADAR &nbsp;/&nbsp; BSc IT 8.8 CGPA · DAHANUKAR
               </motion.p>
 
-              <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
-                <motion.h1
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: 0.08, ease: [0.2, 0.8, 0.2, 1] }}
-                  className="font-display text-[clamp(3rem,6.8vw,5.75rem)] font-bold leading-[0.92] tracking-[-0.045em] text-[var(--ink)]"
-                >
-                  VIGHNESH
-                  <br />
-                  MORE
-                  <span className="ml-2 inline-block align-baseline text-[var(--accent)]">.</span>
-                </motion.h1>
+              <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTick('switch');
+                      setLangIdx((i) => (i + 1) % NAME_SCRIPTS.length);
+                    }}
+                    title="Click to switch name language/script"
+                    className="group block text-left focus:outline-none cursor-pointer"
+                  >
+                    <AnimatePresence mode="wait">
+                      <motion.h1
+                        key={currentName.code}
+                        dir={currentName.rtl ? 'rtl' : 'ltr'}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+                        className={`font-display font-bold leading-[0.96] tracking-[-0.04em] text-[var(--ink)] transition-colors group-hover:text-[var(--accent)] ${
+                          currentName.code === 'EN'
+                            ? 'text-[clamp(2.9rem,6.2vw,5.4rem)]'
+                            : 'text-[clamp(2.3rem,4.9vw,4.35rem)]'
+                        }`}
+                        style={{
+                          fontFamily:
+                            currentName.code === 'MR'
+                              ? '"Noto Sans Devanagari", "Space Grotesk", sans-serif'
+                              : undefined,
+                        }}
+                      >
+                        {currentName.line1}
+                        <br />
+                        {currentName.line2}
+                        <span className="ml-2 inline-block align-baseline text-[var(--accent)]">
+                          .
+                        </span>
+                      </motion.h1>
+                    </AnimatePresence>
+                  </button>
+
+                  {/* Persistent small English reference label */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTick('switch');
+                      setLangIdx((i) => (i + 1) % NAME_SCRIPTS.length);
+                    }}
+                    className="mt-2.5 inline-flex items-center gap-2 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] cursor-pointer"
+                  >
+                    <span className="border border-[var(--line-strong)] px-1.5 py-0.5 text-[9px] text-[var(--accent)]">
+                      {currentName.code}
+                    </span>
+                    <span className="text-[var(--ink-muted)]">Vighnesh More</span>
+                    <span>·</span>
+                    <span>CLICK NAME ({langIdx + 1}/{NAME_SCRIPTS.length})</span>
+                  </button>
+                </div>
 
                 <motion.div
                   initial={{ opacity: 0, scale: 0.96 }}
@@ -420,12 +480,12 @@ export function HeroSchematic({
                 transition={{ duration: 0.42, delay: 0.14 }}
                 className="mt-6 max-w-[54ch] text-lg leading-[1.45] text-[var(--ink-secondary)] sm:text-xl"
               >
-                Building{' '}
+                Turning ideas into{' '}
                 <span className="font-serif-accent text-[1.28em] italic text-[var(--ink)]">
-                  practical, local-first
+                  working software
                 </span>{' '}
-                software across computer vision, Android accessibility, Spring Boot backends, and
-                web tooling — sharpened daily with C++20 algorithms.
+                — from sign-language vision models and Android overlays to API guards and campus
+                tools. Always learning, shipping, and breaking hard problems down.
               </motion.p>
 
               {/* Inline quick actions */}

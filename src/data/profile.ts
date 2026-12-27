@@ -32,7 +32,7 @@ export const PROFILE = {
   handle: 'morevighnesh34',
   role: 'Software & Systems Builder',
   subtitle:
-    'MCA 1st year at NMITD Dadar and BSc IT graduate (8.8 CGPA) from M. L. Dahanukar College, Vile Parle. Building real-time computer vision apps, Android accessibility tools, Spring Boot backends, and solving DSA in C++20.',
+    'MCA 1st year at NMITD Dadar and BSc IT graduate (8.8 CGPA) from M. L. Dahanukar College, Vile Parle. Turning ideas into working software across computer vision, Android accessibility, backend systems, and algorithms.',
   location: 'Mumbai, India',
   coords: '19.0760° N · 72.8777° E',
   phone: '9167608068',

@@ -72,7 +72,7 @@ export function PixelAvatar({ src, theme, isLive = false }: PixelAvatarProps) {
     ctx.fillRect(0, 0, outSize, outSize);
 
     const ramp = currentTheme === 'dark' ? DARK_RAMP : LIGHT_RAMP;
-    const gap = currentMode === 'pixel' ? 1 : 0;
+    const gap = 0;
 
     for (let y = 0; y < grid; y++) {
       for (let x = 0; x < grid; x++) {
@@ -159,7 +159,7 @@ export function PixelAvatar({ src, theme, isLive = false }: PixelAvatarProps) {
       <span className="crosshair -left-[6px] -bottom-[6px]" aria-hidden="true" />
       <span className="crosshair -right-[6px] -bottom-[6px]" aria-hidden="true" />
 
-      <div className="console-scanlines relative h-28 w-28 overflow-hidden border border-[var(--line)] bg-[var(--bg)] sm:h-32 sm:w-32 lg:h-[138px] lg:w-[138px]">
+      <div className="console-scanlines relative h-36 w-36 overflow-hidden border border-[var(--line)] bg-[var(--bg)] sm:h-40 sm:w-40 lg:h-[180px] lg:w-[180px]">
         {mode === 'raw' || failed ? (
           <img
             src={src}

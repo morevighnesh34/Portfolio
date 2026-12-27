@@ -267,7 +267,7 @@ export function InteractiveTerminal({
       document.getElementById('algo-lab')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       append([
         header,
-        { kind: 'ok', text: 'Scrolled to Algorithm Lab (Binary Search · BFS Maze · Quicksort).' },
+        { kind: 'ok', text: 'Scrolled to Solved LeetCode Walkthroughs (#1541 · #111 · #441 · #455).' },
       ]);
       return;
     }

@@ -55,7 +55,7 @@ export function CommandPalette({
     const nav = [
       { id: 'sec-systems', label: 'Jump to Systems & Simulators', hint: '01', target: 'systems' },
       { id: 'sec-dsa', label: 'Jump to DSA & Competitive Stats', hint: '02', target: 'dsa' },
-      { id: 'sec-algo', label: 'Open Algorithm Lab (Binary Search / BFS / Sort)', hint: 'LAB', target: 'algo-lab' },
+      { id: 'sec-algo', label: 'Open Solved LeetCode Walkthroughs (#1541 / #111 / #441 / #455)', hint: 'LAB', target: 'algo-lab' },
       { id: 'sec-timeline', label: 'Jump to Education Route & Stack', hint: '03', target: 'timeline' },
       { id: 'sec-contact', label: 'Jump to Contact & Repo Links', hint: '05', target: 'contact' },
     ].map((item) => ({

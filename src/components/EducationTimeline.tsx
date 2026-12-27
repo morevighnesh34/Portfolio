@@ -19,14 +19,13 @@ export function EducationTimeline() {
         >
           <div>
             <p className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
-              [ 03 ] // ACADEMIC ROUTE &amp; TECHNICAL STACK
+              [ 03 ] // EDUCATION &amp; TECHNICAL STACK
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-[-0.03em] text-[var(--ink)] sm:text-5xl">
-              Vile Parle{' '}
-              <span className="font-mono-tech text-2xl font-normal text-[var(--accent)] sm:text-4xl">
-                ══►
-              </span>{' '}
-              Dadar.
+              Academic{' '}
+              <span className="font-serif-accent font-normal italic text-[var(--ink-secondary)]">
+                foundation.
+              </span>
             </h2>
           </div>
           <p className="max-w-[44ch] font-mono-tech text-xs leading-relaxed text-[var(--ink-muted)]">
