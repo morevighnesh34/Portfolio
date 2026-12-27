@@ -122,7 +122,7 @@ export function InteractiveTerminal({
         { kind: 'out', text: '  whoami                 Profile summary & Mumbai coordinates' },
         { kind: 'out', text: '  ls                     List all 4 shipped GitHub repositories' },
         { kind: 'out', text: '  cat <repo>             handsign | reelpilot | ratelimiter | querybee' },
-        { kind: 'out', text: '  edu                    NMITD Dadar (MCA) & Dahanukar (BSc IT 8.8)' },
+        { kind: 'out', text: '  edu                    Full path: Borivali → Bhayandar → Dahanukar → CET 96% → NMITD' },
         { kind: 'out', text: '  dsa / leetcode / cf    Verified competitive programming stats' },
         { kind: 'out', text: '  algo                   Jump to interactive Algorithm Lab' },
         { kind: 'out', text: '  stack                  Languages, frameworks & tooling matrix' },
@@ -267,7 +267,7 @@ export function InteractiveTerminal({
       document.getElementById('algo-lab')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       append([
         header,
-        { kind: 'ok', text: 'Scrolled to Solved LeetCode Walkthroughs (#1541 · #111 · #441 · #455).' },
+        { kind: 'ok', text: 'Scrolled to Interactive Algorithm Lab (LC #42 Hard · #1541 Med · #322 Med · #441 Easy).' },
       ]);
       return;
     }

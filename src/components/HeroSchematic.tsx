@@ -7,7 +7,8 @@ import { PixelAvatar } from './PixelAvatar';
 import { playTick } from '../utils/sound';
 import type { GitHubSyncData } from '../hooks/useGitHubSync';
 
-type ConsoleView = 'topology' | 'transit' | 'mesh';
+type ConsoleView = 'topology' | 'transit' | 'signal';
+type SignalMode = 'wave' | 'torus' | 'radar';
 
 interface HeroSchematicProps {
   theme: 'dark' | 'light';
@@ -19,91 +20,137 @@ interface HeroSchematicProps {
 
 const ASCII_RAMP = ' .:-=+*#%@';
 
-const MESH_VERTICES: Array<[number, number, number]> = [
-  [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
-  [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
-  [0, 1.38, 0], [0, -1.38, 0], [1.38, 0, 0], [-1.38, 0, 0], [0, 0, 1.38], [0, 0, -1.38],
-];
-
-const MESH_EDGES: Array<[number, number, boolean]> = [
-  [0, 1, false], [1, 2, false], [2, 3, false], [3, 0, false],
-  [4, 5, false], [5, 6, false], [6, 7, false], [7, 4, false],
-  [0, 4, false], [1, 5, false], [2, 6, false], [3, 7, false],
-  [8, 10, true], [8, 11, true], [8, 12, true], [8, 13, true],
-  [9, 10, true], [9, 11, true], [9, 12, true], [9, 13, true],
-  [10, 12, true], [12, 11, true], [11, 13, true], [13, 10, true],
-];
-
-function renderAsciiMesh(ay: number, ax: number): string {
-  const width = 52;
-  const height = 22;
+// 1) Interactive perspective ripple terrain
+function renderWaveTerrain(t: number, px: number, py: number): string {
+  const width = 50;
+  const height = 19;
   const grid: string[][] = Array.from({ length: height }, () =>
     Array.from({ length: width }, () => ' ')
-  );
-  const zbuf: number[][] = Array.from({ length: height }, () =>
-    Array.from({ length: width }, () => -999)
   );
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (x % 12 === 0 && y % 5 === 0) grid[y][x] = '+';
+      const nx = (x - width / 2) / 9.5;
+      const ny = (y - height / 2) / 4.2;
+      const dx = nx - px * 1.4;
+      const dy = ny - py * 0.9;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const wave =
+        Math.sin(dist * 2.5 - t * 2.4) * Math.exp(-dist * 0.16) +
+        0.35 * Math.cos(nx * 1.6 + t * 1.1) * Math.sin(ny * 1.9 - t * 0.8);
+      const norm = Math.max(0, Math.min(1, (wave + 1.05) / 2.1));
+      const idx = Math.floor(norm * (ASCII_RAMP.length - 1));
+      grid[y][x] = norm < 0.14 ? ' ' : ASCII_RAMP[idx];
     }
   }
+  return grid.map((r) => r.join('')).join('\n');
+}
 
-  const cosY = Math.cos(ay);
-  const sinY = Math.sin(ay);
-  const cosX = Math.cos(ax);
-  const sinX = Math.sin(ax);
+// 2) Classic spinning ASCII Torus (Lambertian shading)
+function renderTorus(A: number, B: number): string {
+  const width = 50;
+  const height = 19;
+  const output: string[] = Array(width * height).fill(' ');
+  const zbuf: number[] = Array(width * height).fill(0);
+  const chars = '.,-~:;=!*#$@';
 
-  const projected = MESH_VERTICES.map((v) => {
-    const x1 = v[0] * cosY - v[2] * sinY;
-    const z1 = v[0] * sinY + v[2] * cosY;
-    const y2 = v[1] * cosX - z1 * sinX;
-    const z2 = v[1] * sinX + z1 * cosX;
-    const depth = z2 + 4.2;
-    const scale = 2.65 / depth;
-    return {
-      x: width / 2 + x1 * scale * 14.5,
-      y: height / 2 - y2 * scale * 7.2,
-      z: z2,
-    };
-  });
+  const cosA = Math.cos(A);
+  const sinA = Math.sin(A);
+  const cosB = Math.cos(B);
+  const sinB = Math.sin(B);
 
-  for (const [aIdx, bIdx, isCore] of MESH_EDGES) {
-    const a = projected[aIdx];
-    const b = projected[bIdx];
-    const steps = 28;
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const x = Math.round(a.x + (b.x - a.x) * t);
-      const y = Math.round(a.y + (b.y - a.y) * t);
-      const z = a.z + (b.z - a.z) * t;
-      if (x >= 0 && x < width && y >= 0 && y < height && z > zbuf[y][x]) {
-        zbuf[y][x] = z;
-        const norm = Math.max(0, Math.min(1, (z + 1.6) / 3.2));
-        const rampIdx = Math.min(
-          ASCII_RAMP.length - 1,
-          Math.max(1, Math.floor(norm * (ASCII_RAMP.length - 1)))
-        );
-        grid[y][x] = isCore ? ASCII_RAMP[rampIdx] : norm > 0.55 ? '·' : '.';
+  for (let theta = 0; theta < 6.283; theta += 0.1) {
+    const cosT = Math.cos(theta);
+    const sinT = Math.sin(theta);
+    for (let phi = 0; phi < 6.283; phi += 0.045) {
+      const cosP = Math.cos(phi);
+      const sinP = Math.sin(phi);
+      const circleX = cosT + 2;
+      const circleY = sinT;
+      const x = circleX * (cosB * cosP + sinA * sinB * sinP) - circleY * cosA * sinB;
+      const y = circleX * (sinB * cosP - sinA * cosB * sinP) + circleY * cosA * cosB;
+      const z = 5.1 + cosA * circleX * sinP + circleY * sinA;
+      const ooz = 1 / z;
+      const xp = Math.floor(width / 2 + 23 * ooz * x);
+      const yp = Math.floor(height / 2 - 11.5 * ooz * y);
+      const lum =
+        cosP * cosT * sinB -
+        cosA * cosT * sinP -
+        sinA * sinT +
+        cosB * (cosA * sinT - cosT * sinA * sinP);
+      if (xp >= 0 && xp < width && yp >= 0 && yp < height) {
+        const pos = xp + yp * width;
+        if (ooz > zbuf[pos]) {
+          zbuf[pos] = ooz;
+          const li = Math.max(0, Math.min(chars.length - 1, Math.floor(lum * 8)));
+          output[pos] = chars[li];
+        }
       }
     }
   }
 
-  projected.forEach((p, idx) => {
-    const x = Math.round(p.x);
-    const y = Math.round(p.y);
-    if (x >= 0 && x < width && y >= 0 && y < height) {
-      grid[y][x] = idx >= 8 ? '@' : '#';
-    }
-  });
-
-  return grid.map((row) => row.join('')).join('\n');
+  const lines: string[] = [];
+  for (let y = 0; y < height; y++) {
+    lines.push(output.slice(y * width, (y + 1) * width).join(''));
+  }
+  return lines.join('\n');
 }
 
-function AsciiMeshViewport() {
-  const [frame, setFrame] = useState(() => renderAsciiMesh(0.65, 0.42));
-  const pointerRef = useRef({ x: 0, y: 0, active: false });
+// 3) Mumbai Orbital / Scope Radar with real repo blips
+const RADAR_BLIPS = [
+  { label: 'HS', rx: 0.45, ry: -0.35 },
+  { label: 'RP', rx: -0.52, ry: -0.25 },
+  { label: 'RL', rx: 0.36, ry: 0.42 },
+  { label: 'QB', rx: -0.32, ry: 0.38 },
+];
+
+function renderRadar(angle: number): string {
+  const width = 50;
+  const height = 19;
+  const cx = width / 2;
+  const cy = height / 2;
+  const grid: string[][] = Array.from({ length: height }, () =>
+    Array.from({ length: width }, () => ' ')
+  );
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dx = (x - cx) / 2.2;
+      const dy = y - cy;
+      const r = Math.sqrt(dx * dx + dy * dy);
+      if (Math.abs(r - 8.2) < 0.38 || Math.abs(r - 5.2) < 0.3 || Math.abs(r - 2.4) < 0.25) {
+        grid[y][x] = '·';
+      }
+      if (r < 8.4) {
+        const ptAngle = Math.atan2(dy, dx);
+        let diff = angle - ptAngle;
+        while (diff < 0) diff += Math.PI * 2;
+        while (diff >= Math.PI * 2) diff -= Math.PI * 2;
+        if (diff < 0.09) grid[y][x] = '#';
+        else if (diff < 0.32) grid[y][x] = '+';
+        else if (diff < 0.65) grid[y][x] = ':';
+      }
+    }
+  }
+
+  for (const b of RADAR_BLIPS) {
+    const bx = Math.round(cx + b.rx * 16.5);
+    const by = Math.round(cy + b.ry * 7.2);
+    if (by >= 0 && by < height && bx >= 0 && bx + 2 < width) {
+      grid[by][bx] = '@';
+      grid[by][bx + 1] = b.label[0];
+      grid[by][bx + 2] = b.label[1];
+    }
+  }
+
+  grid[Math.floor(cy)][Math.floor(cx)] = '⊕';
+  return grid.map((r) => r.join('')).join('\n');
+}
+
+function SignalLabViewport() {
+  const [subMode, setSubMode] = useState<SignalMode>('wave');
+  const [frame, setFrame] = useState(() => renderWaveTerrain(0, 0, 0));
+  const pointerRef = useRef({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -112,30 +159,28 @@ function AsciiMeshViewport() {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
-    let angleY = 0.65;
-    let angleX = 0.42;
+    let t = 0;
     let rafId = 0;
     let lastTime = 0;
 
     const tick = (time: number) => {
-      if (time - lastTime >= 36) {
+      if (time - lastTime >= 42) {
         lastTime = time;
-        const p = pointerRef.current;
-        if (p.active) {
-          angleY += (p.x * 1.4 - angleY) * 0.06 + 0.008;
-          angleX += (p.y * 0.9 - angleX) * 0.06;
+        t += 0.055;
+        if (subMode === 'wave') {
+          setFrame(renderWaveTerrain(t, pointerRef.current.x, pointerRef.current.y));
+        } else if (subMode === 'torus') {
+          setFrame(renderTorus(t * 1.15, t * 0.72));
         } else {
-          angleY += 0.024;
-          angleX = 0.36 + Math.sin(time * 0.0007) * 0.18;
+          setFrame(renderRadar((t * 1.45) % (Math.PI * 2)));
         }
-        setFrame(renderAsciiMesh(angleY, angleX));
       }
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [subMode]);
 
   return (
     <div
@@ -146,24 +191,51 @@ function AsciiMeshViewport() {
         pointerRef.current = {
           x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
           y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
-          active: true,
         };
       }}
       onMouseLeave={() => {
-        pointerRef.current.active = false;
+        pointerRef.current = { x: 0, y: 0 };
       }}
       className="flex h-full min-h-[296px] flex-col justify-between p-4 select-none"
     >
-      <div className="flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
-        <span>OBJ: DUAL_OCTA_CUBE.WIRE</span>
-        <span>MOVE POINTER TO ORBIT</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-[0.12em]">
+        <div className="flex gap-1">
+          {(['wave', 'torus', 'radar'] as SignalMode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => {
+                playTick('switch');
+                setSubMode(m);
+              }}
+              className={`border px-2 py-0.5 text-[9px] uppercase cursor-pointer ${
+                subMode === m
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-bold'
+                  : 'border-[var(--line)] text-[var(--ink-faint)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+        <span className="text-[var(--ink-faint)]">
+          {subMode === 'wave' ? 'MOVE POINTER' : subMode === 'torus' ? 'DONUT.ASCII' : '19.07° N SCOPE'}
+        </span>
       </div>
-      <pre className="my-auto overflow-hidden text-center font-mono-tech text-[10px] leading-[1.18] text-[var(--ink-secondary)] sm:text-[11px]">
+
+      <pre className="my-auto overflow-hidden text-center font-mono-tech text-[9.5px] leading-[1.18] text-[var(--ink-secondary)] sm:text-[10.5px]">
         {frame}
       </pre>
+
       <div className="flex items-center justify-between border-t border-[var(--line)] pt-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
-        <span>VERTICES: 14 · EDGES: 24</span>
-        <span className="text-[var(--accent)]">NO WEBGL · PURE ASCII</span>
+        <span>
+          {subMode === 'wave'
+            ? 'RIPPLE INTERFERENCE FIELD'
+            : subMode === 'torus'
+              ? 'LAMBERTIAN 3D TORUS'
+              : 'BLIPS: HS · RP · RL · QB'}
+        </span>
+        <span className="text-[var(--accent)]">PURE ASCII</span>
       </div>
     </div>
   );
@@ -187,11 +259,11 @@ function TopologyViewport({ onSelectProject }: { onSelectProject: (id: ProjectId
 
   const active = PROJECTS.find((p) => p.id === focused) ?? PROJECTS[0];
 
-  const nodes: Array<{ id: ProjectId; code: string; name: string; runtime: string; tag: string }> = [
-    { id: 'handsign', code: '01', name: 'HandSign', runtime: 'PY·MP·TS', tag: 'ISL CV' },
-    { id: 'reelpilot', code: '02', name: 'ReelPilot', runtime: 'KT·A11Y', tag: 'ANDROID' },
-    { id: 'ratelimiter', code: '03', name: 'RateLimit', runtime: 'JAVA·AOP', tag: 'BACKEND' },
-    { id: 'querybee', code: '04', name: 'QueryBee', runtime: 'JS·DFLOW', tag: 'WEB BOT' },
+  const nodes: Array<{ id: ProjectId; code: string; name: string; runtime: string }> = [
+    { id: 'handsign', code: '01', name: 'HandSign', runtime: 'PY·MP·TS' },
+    { id: 'reelpilot', code: '02', name: 'ReelPilot', runtime: 'KT·A11Y' },
+    { id: 'ratelimiter', code: '03', name: 'RateLimit', runtime: 'JAVA·AOP' },
+    { id: 'querybee', code: '04', name: 'QueryBee', runtime: 'JS·DFLOW' },
   ];
 
   return (
@@ -201,7 +273,6 @@ function TopologyViewport({ onSelectProject }: { onSelectProject: (id: ProjectId
         <span className="text-[var(--ok)]">● 4/4 ONLINE</span>
       </div>
 
-      {/* Interactive ASCII Topology Matrix */}
       <div className="my-4 space-y-2.5 font-mono-tech text-[11px] sm:text-xs">
         <div className="flex items-center justify-between border border-dashed border-[var(--line-strong)] bg-[var(--bg-elev)] px-3 py-1.5 text-[10px] text-[var(--ink-muted)]">
           <span>[ CORE: @morevighnesh34 ]</span>
@@ -248,7 +319,6 @@ function TopologyViewport({ onSelectProject }: { onSelectProject: (id: ProjectId
         </div>
       </div>
 
-      {/* Live node readout */}
       <div className="border-t border-[var(--line)] pt-2.5 font-mono-tech text-[11px]">
         <div className="flex items-center justify-between text-[var(--ink-muted)]">
           <span>
@@ -263,60 +333,45 @@ function TopologyViewport({ onSelectProject }: { onSelectProject: (id: ProjectId
 }
 
 function MumbaiTransitViewport() {
-  const [pulse, setPulse] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setPulse((p) => (p + 1) % 6), 550);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const line = (offset: number) => {
-    const segs = Array.from({ length: 6 }, (_, i) => (i === (pulse + offset) % 6 ? '►' : '═'));
-    return segs.join('');
-  };
-
   return (
     <div className="flex min-h-[296px] flex-col justify-between p-4 font-mono-tech">
       <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
-        <span>CORRIDOR: WESTERN_LINE // MUMBAI</span>
-        <span className="text-[var(--accent)]">19.07° N</span>
+        <span>PATH: 2021 ──► 2028</span>
+        <span className="text-[var(--accent)]">5 MILESTONES</span>
       </div>
 
-      <div className="my-auto space-y-4 py-3 text-[11px]">
-        <div className="border border-[var(--line)] bg-[var(--bg-elev)] p-3">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-[var(--ink)]">● VILE PARLE (STN-01)</span>
-            <span className="border border-[var(--ok)] px-1.5 py-0.5 text-[9px] text-[var(--ok)]">
-              8.8 CGPA
+      <div className="my-auto space-y-2 py-2 text-[10px]">
+        {[
+          { yr: '2021', title: '10th SSC · St. Francis, Borivali', tag: 'DONE', active: false },
+          { yr: '21–23', title: '12th Science · Abhinav, Bhayandar', tag: 'DONE', active: false },
+          { yr: '23–26', title: 'BSc IT · Dahanukar, Vile Parle', tag: '8.8 CGPA', active: false },
+          { yr: '2026', title: 'MAH-MCA-CET Entrance', tag: '96 %tile', active: false },
+          { yr: '26–28', title: 'MCA · NMITD, Dadar', tag: 'PURSUING', active: true },
+        ].map((stop) => (
+          <div
+            key={stop.title}
+            className={`flex items-center justify-between gap-2 border px-2.5 py-1.5 ${
+              stop.active
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]'
+                : 'border-[var(--line)] bg-[var(--bg-elev)] text-[var(--ink-secondary)]'
+            }`}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className={`shrink-0 ${stop.active ? 'text-[var(--accent)]' : 'text-[var(--ok)]'}`}>
+                {stop.active ? '◉' : '●'}
+              </span>
+              <span className="shrink-0 text-[var(--ink-faint)]">{stop.yr}</span>
+              <span className="truncate">{stop.title}</span>
+            </span>
+            <span
+              className={`shrink-0 text-[9px] font-bold ${
+                stop.active ? 'text-[var(--accent)]' : 'text-[var(--ok)]'
+              }`}
+            >
+              {stop.tag}
             </span>
           </div>
-          <p className="mt-1 text-[10px] text-[var(--ink-muted)]">
-            BSc IT · M. L. Dahanukar College (Autonomous)
-          </p>
-          <p className="mt-0.5 text-[10px] text-[var(--ink-faint)]">
-            Shipped: QueryBee Campus Chatbot Widget
-          </p>
-        </div>
-
-        <div className="flex items-center justify-center gap-3 text-xs tracking-[0.2em] text-[var(--accent)]">
-          <span>{line(0)}</span>
-          <span className="text-[10px] tracking-[0.1em] text-[var(--ink-faint)]">MCA JUMP</span>
-          <span>{line(2)}</span>
-        </div>
-
-        <div className="border border-[var(--accent)] bg-[var(--accent-soft)] p-3">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-[var(--ink)]">◉ DADAR (STN-02)</span>
-            <span className="bg-[var(--accent)] px-1.5 py-0.5 text-[9px] font-bold text-white">
-              ACTIVE
-            </span>
-          </div>
-          <p className="mt-1 text-[10px] text-[var(--ink)]">
-            MCA 1st Year · NMITD · Roll C26073
-          </p>
-          <p className="mt-0.5 text-[10px] text-[var(--ink-muted)]">
-            Building: HandSign · ReelPilot · API-Rate-Limiter
-          </p>
-        </div>
+        ))}
       </div>
 
       <div className="flex items-center justify-between border-t border-[var(--line)] pt-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
@@ -327,16 +382,25 @@ function MumbaiTransitViewport() {
   );
 }
 
+// 17 scripts featuring 10 Indian languages/scripts + 7 global scripts
 const NAME_SCRIPTS = [
-  { code: 'EN', label: 'English', line1: 'VIGHNESH', line2: 'MORE', rtl: false },
-  { code: 'MR', label: 'Marathi / Devanagari', line1: 'विघ्नेश', line2: 'मोरे', rtl: false },
-  { code: 'JA', label: 'Japanese', line1: 'ヴィグネッシュ', line2: 'モレ', rtl: false },
-  { code: 'KO', label: 'Korean', line1: '비그네쉬', line2: '모레', rtl: false },
-  { code: 'AR', label: 'Arabic', line1: 'فيغنيش', line2: 'موري', rtl: true },
-  { code: 'RU', label: 'Russian', line1: 'ВИГНЕШ', line2: 'МОРЕ', rtl: false },
-  { code: 'EL', label: 'Greek', line1: 'ΒΙΓΚΝΕΣ', line2: 'ΜΟΡΕ', rtl: false },
-  { code: 'TA', label: 'Tamil', line1: 'விக்னேஷ்', line2: 'மோரே', rtl: false },
-  { code: 'ZH', label: 'Mandarin', line1: '维格内什', line2: '莫雷', rtl: false },
+  { code: 'EN', label: 'English', line1: 'VIGHNESH', line2: 'MORE', rtl: false, indic: false },
+  { code: 'MR', label: 'Marathi / Hindi', line1: 'विघ्नेश', line2: 'मोरे', rtl: false, indic: true },
+  { code: 'GU', label: 'Gujarati', line1: 'વિઘ્નેશ', line2: 'મોરે', rtl: false, indic: true },
+  { code: 'BN', label: 'Bengali', line1: 'বিঘ্নেশ', line2: 'মোরে', rtl: false, indic: true },
+  { code: 'TA', label: 'Tamil', line1: 'விக்னேஷ்', line2: 'மோரே', rtl: false, indic: true },
+  { code: 'TE', label: 'Telugu', line1: 'విఘ్నేశ్', line2: 'మోరే', rtl: false, indic: true },
+  { code: 'KN', label: 'Kannada', line1: 'ವಿಘ್ನೇಶ್', line2: 'ಮೋರೆ', rtl: false, indic: true },
+  { code: 'ML', label: 'Malayalam', line1: 'വിഘ്നേഷ്', line2: 'മോരെ', rtl: false, indic: true },
+  { code: 'PA', label: 'Punjabi', line1: 'ਵਿਘਨੇਸ਼', line2: 'ਮੋਰੇ', rtl: false, indic: true },
+  { code: 'OR', label: 'Odia', line1: 'ବିଘ୍ନେଶ', line2: 'ମୋରେ', rtl: false, indic: true },
+  { code: 'UR', label: 'Urdu', line1: 'وگنیش', line2: 'مورے', rtl: true, indic: false },
+  { code: 'JA', label: 'Japanese', line1: 'ヴィグネッシュ', line2: 'モレ', rtl: false, indic: false },
+  { code: 'KO', label: 'Korean', line1: '비그네쉬', line2: '모레', rtl: false, indic: false },
+  { code: 'AR', label: 'Arabic', line1: 'فيغنيش', line2: 'موري', rtl: true, indic: false },
+  { code: 'RU', label: 'Russian', line1: 'ВИГНЕШ', line2: 'МОРЕ', rtl: false, indic: false },
+  { code: 'EL', label: 'Greek', line1: 'ΒΙΓΚΝΕΣ', line2: 'ΜΟΡΕ', rtl: false, indic: false },
+  { code: 'ZH', label: 'Mandarin', line1: '维格内什', line2: '莫雷', rtl: false, indic: false },
 ] as const;
 
 export function HeroSchematic({
@@ -390,7 +454,7 @@ export function HeroSchematic({
         </motion.div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Left column: Sharp editorial typography */}
+          {/* Left column */}
           <div className="flex flex-col justify-between lg:col-span-7">
             <div>
               <motion.p
@@ -399,7 +463,7 @@ export function HeroSchematic({
                 transition={{ duration: 0.35, delay: 0.05 }}
                 className="mb-4 font-mono-tech text-xs uppercase tracking-[0.16em] text-[var(--accent)]"
               >
-                MCA Y1 · NMITD DADAR &nbsp;/&nbsp; BSc IT 8.8 CGPA · DAHANUKAR
+                MCA (2026–28) · NMITD &nbsp;/&nbsp; BSc IT 8.8 CGPA · CET 96 %tile
               </motion.p>
 
               <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
@@ -410,7 +474,7 @@ export function HeroSchematic({
                       playTick('switch');
                       setLangIdx((i) => (i + 1) % NAME_SCRIPTS.length);
                     }}
-                    title="Click to switch name language/script"
+                    title="Click to cycle Indian & global scripts"
                     className="group block text-left focus:outline-none cursor-pointer"
                   >
                     <AnimatePresence mode="wait">
@@ -421,16 +485,18 @@ export function HeroSchematic({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
-                        className={`font-display font-bold leading-[0.96] tracking-[-0.04em] text-[var(--ink)] transition-colors group-hover:text-[var(--accent)] ${
+                        className={`font-display font-bold leading-[0.98] tracking-[-0.038em] text-[var(--ink)] transition-colors group-hover:text-[var(--accent)] ${
                           currentName.code === 'EN'
                             ? 'text-[clamp(2.9rem,6.2vw,5.4rem)]'
-                            : 'text-[clamp(2.3rem,4.9vw,4.35rem)]'
+                            : 'text-[clamp(2.2rem,4.7vw,4.1rem)]'
                         }`}
                         style={{
                           fontFamily:
                             currentName.code === 'MR'
                               ? '"Noto Sans Devanagari", "Space Grotesk", sans-serif'
-                              : undefined,
+                              : currentName.indic
+                                ? '"Nirmala UI", "Noto Sans Devanagari", "Space Grotesk", sans-serif'
+                                : undefined,
                         }}
                       >
                         {currentName.line1}
@@ -450,14 +516,15 @@ export function HeroSchematic({
                       playTick('switch');
                       setLangIdx((i) => (i + 1) % NAME_SCRIPTS.length);
                     }}
-                    className="mt-2.5 inline-flex items-center gap-2 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] cursor-pointer"
+                    className="mt-2.5 inline-flex flex-wrap items-center gap-2 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-faint)] transition-colors hover:text-[var(--ink)] cursor-pointer"
                   >
                     <span className="border border-[var(--line-strong)] px-1.5 py-0.5 text-[9px] text-[var(--accent)]">
                       {currentName.code}
                     </span>
                     <span className="text-[var(--ink-muted)]">Vighnesh More</span>
                     <span>·</span>
-                    <span>CLICK NAME ({langIdx + 1}/{NAME_SCRIPTS.length})</span>
+                    <span>{currentName.label}</span>
+                    <span>({langIdx + 1}/{NAME_SCRIPTS.length})</span>
                   </button>
                 </div>
 
@@ -488,7 +555,6 @@ export function HeroSchematic({
                 tools. Always learning, shipping, and breaking hard problems down.
               </motion.p>
 
-              {/* Inline quick actions */}
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -536,7 +602,6 @@ export function HeroSchematic({
               </motion.div>
             </div>
 
-            {/* Bottom Key Telemetry Strip */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -546,8 +611,8 @@ export function HeroSchematic({
               {[
                 { label: 'PUBLIC REPOS', value: String(ghSync.repos.length).padStart(2, '0'), sub: `${ghSync.totalStars} ★ on GitHub` },
                 { label: 'LEETCODE AC', value: `${LEETCODE_STATS.solved.all}`, sub: `${LEETCODE_STATS.streak}d streak` },
-                { label: 'CODEFORCES', value: `${CODEFORCES_STATS.accepted}/${CODEFORCES_STATS.totalSubmissions}`, sub: 'iLikeBiryani' },
-                { label: 'BSC IT CGPA', value: '8.8', sub: 'Dahanukar, Vile Parle' },
+                { label: 'MCA CET', value: '96%', sub: 'percentile · 2026' },
+                { label: 'BSC IT CGPA', value: '8.8', sub: 'Dahanukar, 2023–26' },
               ].map((stat, idx) => (
                 <div
                   key={stat.label}
@@ -580,14 +645,13 @@ export function HeroSchematic({
               crosshairs
               className="console-scanlines flex h-full flex-col bg-[var(--bg-elev)]/60"
             >
-              {/* Console Header + Mode Switch */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--bg)] px-3 py-2">
                 <div className="flex items-center gap-1" role="tablist" aria-label="Console view mode">
                   {(
                     [
                       { id: 'topology', label: 'TOPOLOGY' },
-                      { id: 'transit', label: 'MUMBAI_LINE' },
-                      { id: 'mesh', label: 'ASCII_3D' },
+                      { id: 'transit', label: 'EDU_PATH' },
+                      { id: 'signal', label: 'SIGNAL_FX' },
                     ] as Array<{ id: ConsoleView; label: string }>
                   ).map((tab) => {
                     const active = view === tab.id;
@@ -648,16 +712,16 @@ export function HeroSchematic({
                       <MumbaiTransitViewport />
                     </motion.div>
                   )}
-                  {view === 'mesh' && (
+                  {view === 'signal' && (
                     <motion.div
-                      key="mesh"
+                      key="signal"
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: 8 }}
                       transition={{ duration: 0.16 }}
                       className="h-full"
                     >
-                      <AsciiMeshViewport />
+                      <SignalLabViewport />
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -679,8 +743,8 @@ export function HeroSchematic({
                 'QUERYBEE · DIALOGFLOW EDGE',
                 'LEETCODE · 116 SOLVED · 51D STREAK',
                 'CODEFORCES · iLikeBiryani · 16/17 AC',
-                'NMITD DADAR · MCA Y1',
-                'DAHANUKAR VILE PARLE · 8.8 CGPA',
+                'MCA CET 96 %TILE · NMITD 2026–28',
+                'DAHANUKAR 2023–26 · 8.8 CGPA',
               ].map((item) => (
                 <span key={`${loopIdx}-${item}`} className="flex items-center gap-8">
                   <span>{item}</span>

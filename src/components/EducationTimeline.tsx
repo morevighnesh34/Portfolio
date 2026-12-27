@@ -1,9 +1,16 @@
-import { motion } from 'framer-motion';
-import { MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { MapPin, Award, GraduationCap, ArrowRight } from 'lucide-react';
 import { EDUCATION, STACK_MATRIX } from '../data/profile';
 import { DraftingCell } from './AsciiFrame';
+import { playTick } from '../utils/sound';
 
 export function EducationTimeline() {
+  // Default focus on active MCA (last stop)
+  const [selectedIdx, setSelectedIdx] = useState(EDUCATION.length - 1);
+  const selected = EDUCATION[selectedIdx];
+  const progressPct = (selectedIdx / Math.max(1, EDUCATION.length - 1)) * 100;
+
   return (
     <section
       id="timeline"
@@ -28,106 +35,234 @@ export function EducationTimeline() {
               </span>
             </h2>
           </div>
-          <p className="max-w-[44ch] font-mono-tech text-xs leading-relaxed text-[var(--ink-muted)]">
-            Two stops on the Mumbai Western Line — grounded in computer science fundamentals and
-            applied engineering projects.
+          <p className="max-w-[46ch] font-mono-tech text-xs leading-relaxed text-[var(--ink-muted)]">
+            Interactive education route from 2021 to 2028 — click any milestone node along the path
+            to inspect details.
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Mumbai Route Timeline */}
-          <div className="space-y-4 lg:col-span-7">
-            <div className="relative space-y-4 pl-7 sm:pl-9">
-              {/* Vertical rail line */}
-              <div
-                className="absolute bottom-6 left-[9px] top-6 w-[2px] bg-[var(--line-strong)] sm:left-[11px]"
-                aria-hidden="true"
-              />
-
-              {EDUCATION.map((edu, idx) => (
+        {/* Interactive Horizontal Education Path Schematic */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.38 }}
+          className="mb-6"
+        >
+          <DraftingCell
+            crosshairs
+            label="EDUCATION_PATH // 2021 ──► 2028"
+            labelRight={`${selectedIdx + 1} / ${EDUCATION.length} SELECTED`}
+            className="bg-[var(--bg-elev)]/40"
+          >
+            <div className="overflow-x-auto px-5 py-7 sm:px-8">
+              <div className="relative min-w-[680px]">
+                {/* Base Rail Track */}
+                <div
+                  className="absolute left-[10%] right-[10%] top-[22px] h-[2px] bg-[var(--line-strong)]"
+                  aria-hidden="true"
+                />
+                {/* Animated Progress Fill Rail */}
                 <motion.div
-                  key={edu.code}
-                  initial={{ opacity: 0, x: -12 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, amount: 'some' }}
-                  transition={{ duration: 0.38, delay: idx * 0.08 }}
-                  className="relative"
+                  className="absolute left-[10%] top-[22px] h-[2px] bg-[var(--accent)]"
+                  animate={{ width: `${progressPct * 0.8}%` }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+                  aria-hidden="true"
+                />
+
+                {/* 5 Interactive Stops */}
+                <div className="relative z-10 grid grid-cols-5 gap-2">
+                  {EDUCATION.map((step, idx) => {
+                    const active = idx === selectedIdx;
+                    const reached = idx <= selectedIdx;
+                    const isMilestone = step.status === 'MILESTONE';
+                    const isCurrent = step.status === 'ACTIVE';
+                    return (
+                      <button
+                        key={step.code}
+                        type="button"
+                        onClick={() => {
+                          playTick('switch');
+                          setSelectedIdx(idx);
+                        }}
+                        className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+                        aria-current={active ? 'step' : undefined}
+                      >
+                        <div
+                          className={`relative flex h-11 w-11 items-center justify-center border-2 bg-[var(--bg)] font-mono-tech text-[11px] font-bold transition-all ${
+                            active
+                              ? 'scale-110 border-[var(--accent)] text-[var(--accent)]'
+                              : reached
+                                ? 'border-[var(--ok)] text-[var(--ok)]'
+                                : 'border-[var(--line-strong)] text-[var(--ink-muted)] group-hover:border-[var(--ink)]'
+                          } ${isMilestone ? 'rotate-45' : 'rounded-full'}`}
+                        >
+                          <span className={isMilestone ? '-rotate-45' : ''}>
+                            {isMilestone ? '★' : String(idx + 1).padStart(2, '0')}
+                          </span>
+                          {isCurrent && (
+                            <span
+                              className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[var(--accent)] animate-signal"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+
+                        <span
+                          className={`mt-3 font-mono-tech text-[10px] uppercase tracking-[0.12em] ${
+                            active ? 'text-[var(--accent)] font-semibold' : 'text-[var(--ink-faint)]'
+                          }`}
+                        >
+                          {step.period}
+                        </span>
+                        <span
+                          className={`mt-1 font-display text-sm font-semibold ${
+                            active ? 'text-[var(--ink)]' : 'text-[var(--ink-secondary)]'
+                          }`}
+                        >
+                          {step.shortTitle}
+                        </span>
+                        <span className="mt-0.5 font-mono-tech text-[10px] text-[var(--ink-muted)]">
+                          {step.shortStop}
+                        </span>
+                        {idx < EDUCATION.length - 1 && (
+                          <ArrowRight
+                            className="sr-only"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </DraftingCell>
+        </motion.div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Selected Detail Card + Compact Full List */}
+          <div className="flex flex-col gap-4 lg:col-span-7">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={selected.code}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18 }}
+              >
+                <DraftingCell
+                  label={`${selected.code} // ${selected.period}`}
+                  labelRight={selected.status}
+                  className="bg-[var(--bg-elev)]/60"
                 >
-                  {/* Station node dot */}
-                  <span
-                    className={`absolute -left-[25px] top-6 flex h-4 w-4 items-center justify-center rounded-full border-2 bg-[var(--bg)] sm:-left-[30px] ${
-                      edu.status === 'ACTIVE'
-                        ? 'border-[var(--accent)]'
-                        : 'border-[var(--ok)]'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        edu.status === 'ACTIVE' ? 'bg-[var(--accent)] animate-signal' : 'bg-[var(--ok)]'
-                      }`}
-                    />
-                  </span>
-
-                  <DraftingCell
-                    label={`${edu.code} // ${edu.period}`}
-                    labelRight={edu.status}
-                    className="bg-[var(--bg-elev)]/50"
-                  >
-                    <div className="p-5 sm:p-6">
-                      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                        <div>
-                          <h3 className="font-display text-xl font-bold text-[var(--ink)]">
-                            {edu.degree}
-                          </h3>
-                          <p className="mt-1 text-sm font-medium text-[var(--ink-secondary)]">
-                            {edu.institution}
-                          </p>
-                          <p className="mt-1 flex flex-wrap items-center gap-2 font-mono-tech text-[11px] text-[var(--ink-muted)]">
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="h-3 w-3 text-[var(--accent)]" />
-                              {edu.campus}
-                            </span>
-                            <span className="text-[var(--ink-faint)]">·</span>
-                            <span>{edu.yearNote}</span>
-                          </p>
+                  <div className="p-5 sm:p-6">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                      <div>
+                        <div className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--accent)]">
+                          {selected.status === 'MILESTONE' ? (
+                            <Award className="h-3.5 w-3.5" />
+                          ) : (
+                            <GraduationCap className="h-3.5 w-3.5" />
+                          )}
+                          <span>{selected.yearNote}</span>
                         </div>
-
-                        <div className="shrink-0 border border-[var(--line-strong)] bg-[var(--bg)] px-3 py-2 text-left font-mono-tech sm:text-right">
-                          <span className="block text-[9px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
-                            {edu.metricLabel}
-                          </span>
-                          <span
-                            className={`mt-0.5 block text-sm font-bold ${
-                              edu.metricLabel === 'CGPA' ? 'text-[var(--ok)]' : 'text-[var(--accent)]'
-                            }`}
-                          >
-                            {edu.metricValue}
-                          </span>
-                        </div>
+                        <h3 className="mt-1.5 font-display text-2xl font-bold text-[var(--ink)]">
+                          {selected.degree}
+                        </h3>
+                        <p className="mt-1 text-sm font-medium text-[var(--ink-secondary)]">
+                          {selected.institution}
+                        </p>
+                        <p className="mt-1 flex items-center gap-1 font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                          <MapPin className="h-3 w-3 text-[var(--accent)]" />
+                          {selected.campus}
+                        </p>
                       </div>
 
-                      <ul className="mt-4 space-y-2 border-t border-[var(--line)] pt-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                        {edu.details.map((d) => (
-                          <li key={d} className="flex gap-2">
-                            <span className="font-mono-tech text-[var(--accent)]">├</span>
-                            <span>{d}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="shrink-0 border border-[var(--line-strong)] bg-[var(--bg)] px-3.5 py-2.5 text-left font-mono-tech sm:text-right">
+                        <span className="block text-[9px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+                          {selected.metricLabel}
+                        </span>
+                        <span
+                          className={`mt-0.5 block text-sm font-bold ${
+                            selected.metricLabel === 'CGPA' || selected.metricLabel === 'SCORE'
+                              ? 'text-[var(--ok)]'
+                              : 'text-[var(--accent)]'
+                          }`}
+                        >
+                          {selected.metricValue}
+                        </span>
+                      </div>
                     </div>
-                  </DraftingCell>
-                </motion.div>
-              ))}
+
+                    <ul className="mt-4 space-y-2 border-t border-[var(--line)] pt-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                      {selected.details.map((d) => (
+                        <li key={d} className="flex gap-2">
+                          <span className="font-mono-tech text-[var(--accent)]">├</span>
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </DraftingCell>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Full Compact Vertical Step Index */}
+            <div className="border border-[var(--line)] bg-[var(--bg)]">
+              <div className="border-b border-[var(--line)] px-4 py-2 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
+                FULL JOURNEY SUMMARY (2021 — 2028)
+              </div>
+              <div className="divide-y divide-[var(--line)]">
+                {EDUCATION.map((step, idx) => {
+                  const active = idx === selectedIdx;
+                  return (
+                    <button
+                      key={step.code}
+                      type="button"
+                      onClick={() => {
+                        playTick('tap');
+                        setSelectedIdx(idx);
+                      }}
+                      className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left font-mono-tech text-[11px] transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--accent-soft)] text-[var(--ink)]'
+                          : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-elev)]'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={`h-2 w-2 shrink-0 ${
+                            step.status === 'ACTIVE'
+                              ? 'bg-[var(--accent)]'
+                              : step.status === 'MILESTONE'
+                                ? 'bg-[var(--warn)]'
+                                : 'bg-[var(--ok)]'
+                          }`}
+                        />
+                        <span className="w-[82px] shrink-0 text-[10px] text-[var(--ink-faint)]">
+                          {step.period}
+                        </span>
+                        <span className="truncate font-medium text-[var(--ink)]">
+                          {step.shortTitle} · {step.institution}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[10px] text-[var(--accent)]">
+                        {step.shortStop}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Stack Matrix (Zero fake skill percentages!) */}
+          {/* Stack Matrix */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
-            transition={{ duration: 0.38, delay: 0.1 }}
+            transition={{ duration: 0.38, delay: 0.08 }}
             className="lg:col-span-5"
           >
             <DraftingCell

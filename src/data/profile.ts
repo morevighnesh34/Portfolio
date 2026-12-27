@@ -409,23 +409,42 @@ export const CODEFORCES_STATS = {
 
 export const EDUCATION = [
   {
-    code: 'STN-02',
-    period: '2026 — PRESENT',
-    status: 'ACTIVE',
-    degree: 'Master of Computer Applications (MCA)',
-    yearNote: '1st Year · Semester 1 · Roll C26073',
-    institution: 'Navinchandra Mehta Institute of Technology & Development (NMITD)',
-    campus: 'Dadar, Mumbai',
-    metricLabel: 'FOCUS',
-    metricValue: 'Adv. Java · Systems · AI',
+    code: 'STEP-01',
+    shortStop: 'Borivali',
+    shortTitle: '10th SSC',
+    period: '2021',
+    status: 'COMPLETE',
+    degree: 'Secondary School Certificate (10th)',
+    yearNote: 'SSC Board Foundation',
+    institution: 'St. Francis High School',
+    campus: 'Borivali, Mumbai',
+    metricLabel: 'STAGE',
+    metricValue: 'SSC · 2021',
     details: [
-      'Built sliding-window API Rate-Limiter & Real-Time Traffic Monitor for MCA12 Advanced Java (Spring Boot 3.5, Spring AOP, JdbcTemplate, MySQL 8, JSP).',
-      'Developing HandSign (real-time ISL studio) and ReelPilot (Android AccessibilityService overlay) alongside core C++20 DSA practice.',
+      'Completed secondary schooling with strong aptitude in mathematics, logic, and computer basics.',
     ],
   },
   {
-    code: 'STN-01',
-    period: 'GRADUATED',
+    code: 'STEP-02',
+    shortStop: 'Bhayandar',
+    shortTitle: '12th Science',
+    period: '2021 — 2023',
+    status: 'COMPLETE',
+    degree: 'Higher Secondary Certificate (12th Science)',
+    yearNote: 'Science Stream',
+    institution: 'Abhinav College',
+    campus: 'Bhayandar, Mumbai Metropolitan Region',
+    metricLabel: 'STREAM',
+    metricValue: 'SCIENCE',
+    details: [
+      'Focused on physics, chemistry, and mathematics before transitioning into software engineering and IT.',
+    ],
+  },
+  {
+    code: 'STEP-03',
+    shortStop: 'Vile Parle',
+    shortTitle: 'BSc IT · 8.8',
+    period: '2023 — 2026',
     status: 'COMPLETE',
     degree: 'B.Sc. in Information Technology (BSc IT)',
     yearNote: 'Autonomous Undergraduate Program',
@@ -434,8 +453,41 @@ export const EDUCATION = [
     metricLabel: 'CGPA',
     metricValue: '8.8 / 10.0',
     details: [
-      'Strong foundation in data structures, databases, web engineering, software architecture, and object-oriented programming.',
+      'Built strong fundamentals in data structures, databases, web engineering, software architecture, and OOP.',
       'Built and deployed QueryBee — an embeddable Dialogflow chatbot widget demonstrated on the Dahanukar College portal.',
+    ],
+  },
+  {
+    code: 'STEP-04',
+    shortStop: 'CET 2026',
+    shortTitle: 'MCA CET',
+    period: '2026',
+    status: 'MILESTONE',
+    degree: 'MAH-MCA-CET Entrance Exam',
+    yearNote: 'Postgraduate Admissions',
+    institution: 'State Common Entrance Test Cell, Maharashtra',
+    campus: 'Mumbai',
+    metricLabel: 'SCORE',
+    metricValue: '96 %tile',
+    details: [
+      'Secured 96 percentile in MAH-MCA-CET, earning admission into NMITD Dadar for MCA.',
+    ],
+  },
+  {
+    code: 'STEP-05',
+    shortStop: 'Dadar',
+    shortTitle: 'MCA (Pursuing)',
+    period: '2026 — 2028',
+    status: 'ACTIVE',
+    degree: 'Master of Computer Applications (MCA)',
+    yearNote: '1st Year · Semester 1 · Roll C26073',
+    institution: 'Navinchandra Mehta Institute of Technology & Development (NMITD)',
+    campus: 'Dadar, Mumbai',
+    metricLabel: 'STATUS',
+    metricValue: 'PURSUING',
+    details: [
+      'Built sliding-window API Rate-Limiter & Real-Time Traffic Monitor for MCA12 Advanced Java (Spring Boot 3.5, Spring AOP, JdbcTemplate, MySQL 8, JSP).',
+      'Developing HandSign (real-time ISL studio) and ReelPilot (Android AccessibilityService overlay) alongside DSA problem solving.',
     ],
   },
 ];
@@ -473,11 +525,16 @@ Codeforces: https://codeforces.com/profile/iLikeBiryani
 Instagram:  https://www.instagram.com/vighnesh_34_/
 ================================================================
 
-EDUCATION
-  [ACTIVE]   MCA — 1st Year, Sem 1 (Roll C26073)
-             NMITD, Dadar, Mumbai (2026 - Present)
-  [COMPLETE] BSc IT — 8.8 / 10.0 CGPA
-             M. L. Dahanukar College of Commerce, Vile Parle, Mumbai
+EDUCATION PATH
+  [2021]      10th Grade (SSC)
+              St. Francis High School, Borivali, Mumbai
+  [2021-2023] 12th Grade (Science)
+              Abhinav College, Bhayandar
+  [2023-2026] BSc IT — 8.8 / 10.0 CGPA
+              M. L. Dahanukar College of Commerce, Vile Parle, Mumbai
+  [2026]      MAH-MCA-CET — 96 Percentile
+  [2026-2028] MCA — Pursuing (1st Year, Sem 1 · Roll C26073)
+              NMITD, Dadar, Mumbai
 
 SELECTED SYSTEMS
   01. HandSign (Python 3.12, MediaPipe, React 19, TS, Tauri 2, Capacitor)
