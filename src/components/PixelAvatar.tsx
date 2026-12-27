@@ -42,11 +42,12 @@ export function PixelAvatar({ src, theme, isLive = false }: PixelAvatarProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const outSize = 240;
+    const grid = currentMode === 'pixel' ? 32 : 48;
+    const cellPx = currentMode === 'pixel' ? 8 : 5;
+    const outSize = grid * cellPx; // Exact integer cell size (256 for pixel, 240 for dither)
     canvas.width = outSize;
     canvas.height = outSize;
 
-    const grid = currentMode === 'pixel' ? 32 : 48;
     const off = document.createElement('canvas');
     off.width = grid;
     off.height = grid;
@@ -67,12 +68,11 @@ export function PixelAvatar({ src, theme, isLive = false }: PixelAvatarProps) {
       return;
     }
 
-    const pxSize = outSize / grid;
     ctx.fillStyle = currentTheme === 'dark' ? '#0c0c0b' : '#f2eee5';
     ctx.fillRect(0, 0, outSize, outSize);
 
     const ramp = currentTheme === 'dark' ? DARK_RAMP : LIGHT_RAMP;
-    const gap = currentMode === 'pixel' ? 1 : 0.4;
+    const gap = currentMode === 'pixel' ? 1 : 0;
 
     for (let y = 0; y < grid; y++) {
       for (let x = 0; x < grid; x++) {
@@ -84,14 +84,14 @@ export function PixelAvatar({ src, theme, isLive = false }: PixelAvatarProps) {
         if (currentMode === 'pixel') {
           // Slight industrial console color grade (muted saturation + punchy contrast)
           const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-          const mix = 0.78;
+          const mix = 0.82;
           const nr = Math.min(255, Math.max(0, ((r * mix + luma * (1 - mix)) - 128) * 1.12 + 128));
           const ng = Math.min(255, Math.max(0, ((g * mix + luma * (1 - mix)) - 128) * 1.12 + 128));
           const nb = Math.min(255, Math.max(0, ((b * mix + luma * (1 - mix)) - 128) * 1.12 + 128));
-          // Slight quantization (retro 5-bit console feel)
-          const qr = Math.round(nr / 24) * 24;
-          const qg = Math.round(ng / 24) * 24;
-          const qb = Math.round(nb / 24) * 24;
+          // Retro quantized console palette
+          const qr = Math.round(nr / 20) * 20;
+          const qg = Math.round(ng / 20) * 20;
+          const qb = Math.round(nb / 20) * 20;
           ctx.fillStyle = `rgb(${qr}, ${qg}, ${qb})`;
         } else {
           // Ordered Bayer 4x4 monochrome console dither
@@ -106,12 +106,7 @@ export function PixelAvatar({ src, theme, isLive = false }: PixelAvatarProps) {
           ctx.fillStyle = `rgb(${cr}, ${cg}, ${cb})`;
         }
 
-        ctx.fillRect(
-          Math.floor(x * pxSize),
-          Math.floor(y * pxSize),
-          Math.ceil(pxSize - gap),
-          Math.ceil(pxSize - gap)
-        );
+        ctx.fillRect(x * cellPx, y * cellPx, cellPx - gap, cellPx - gap);
       }
     }
   };
