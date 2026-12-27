@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowDownRight, Terminal, Copy, Check, ArrowUpRight } from 'lucide-react';
-import { PROFILE, PROJECTS, LEETCODE_STATS, CODEFORCES_STATS, type ProjectId } from '../data/profile';
+import { PROFILE, PROJECTS, LEETCODE_STATS, CODEFORCES_STATS, GITHUB_STATS, type ProjectId } from '../data/profile';
 import { DraftingCell } from './AsciiFrame';
 import { PixelAvatar } from './PixelAvatar';
 import { playTick } from '../utils/sound';
 import type { GitHubSyncData } from '../hooks/useGitHubSync';
 
-type ConsoleView = 'topology' | 'transit' | 'signal';
-type SignalMode = 'wave' | 'torus' | 'radar';
+type ConsoleView = 'topology' | 'transit' | 'lab';
+type LabMode = 'hand' | 'traffic' | 'pulse';
 
 interface HeroSchematicProps {
   theme: 'dark' | 'light';
@@ -18,224 +18,343 @@ interface HeroSchematicProps {
   onOpenConsole: () => void;
 }
 
-const ASCII_RAMP = ' .:-=+*#%@';
-
-// 1) Interactive perspective ripple terrain
-function renderWaveTerrain(t: number, px: number, py: number): string {
-  const width = 50;
-  const height = 19;
-  const grid: string[][] = Array.from({ length: height }, () =>
-    Array.from({ length: width }, () => ' ')
-  );
-
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const nx = (x - width / 2) / 9.5;
-      const ny = (y - height / 2) / 4.2;
-      const dx = nx - px * 1.4;
-      const dy = ny - py * 0.9;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const wave =
-        Math.sin(dist * 2.5 - t * 2.4) * Math.exp(-dist * 0.16) +
-        0.35 * Math.cos(nx * 1.6 + t * 1.1) * Math.sin(ny * 1.9 - t * 0.8);
-      const norm = Math.max(0, Math.min(1, (wave + 1.05) / 2.1));
-      const idx = Math.floor(norm * (ASCII_RAMP.length - 1));
-      grid[y][x] = norm < 0.14 ? ' ' : ASCII_RAMP[idx];
-    }
-  }
-  return grid.map((r) => r.join('')).join('\n');
-}
-
-// 2) Classic spinning ASCII Torus (Lambertian shading)
-function renderTorus(A: number, B: number): string {
-  const width = 50;
-  const height = 19;
-  const output: string[] = Array(width * height).fill(' ');
-  const zbuf: number[] = Array(width * height).fill(0);
-  const chars = '.,-~:;=!*#$@';
-
-  const cosA = Math.cos(A);
-  const sinA = Math.sin(A);
-  const cosB = Math.cos(B);
-  const sinB = Math.sin(B);
-
-  for (let theta = 0; theta < 6.283; theta += 0.1) {
-    const cosT = Math.cos(theta);
-    const sinT = Math.sin(theta);
-    for (let phi = 0; phi < 6.283; phi += 0.045) {
-      const cosP = Math.cos(phi);
-      const sinP = Math.sin(phi);
-      const circleX = cosT + 2;
-      const circleY = sinT;
-      const x = circleX * (cosB * cosP + sinA * sinB * sinP) - circleY * cosA * sinB;
-      const y = circleX * (sinB * cosP - sinA * cosB * sinP) + circleY * cosA * cosB;
-      const z = 5.1 + cosA * circleX * sinP + circleY * sinA;
-      const ooz = 1 / z;
-      const xp = Math.floor(width / 2 + 23 * ooz * x);
-      const yp = Math.floor(height / 2 - 11.5 * ooz * y);
-      const lum =
-        cosP * cosT * sinB -
-        cosA * cosT * sinP -
-        sinA * sinT +
-        cosB * (cosA * sinT - cosT * sinA * sinP);
-      if (xp >= 0 && xp < width && yp >= 0 && yp < height) {
-        const pos = xp + yp * width;
-        if (ooz > zbuf[pos]) {
-          zbuf[pos] = ooz;
-          const li = Math.max(0, Math.min(chars.length - 1, Math.floor(lum * 8)));
-          output[pos] = chars[li];
-        }
-      }
-    }
-  }
-
-  const lines: string[] = [];
-  for (let y = 0; y < height; y++) {
-    lines.push(output.slice(y * width, (y + 1) * width).join(''));
-  }
-  return lines.join('\n');
-}
-
-// 3) Mumbai Orbital / Scope Radar with real repo blips
-const RADAR_BLIPS = [
-  { label: 'HS', rx: 0.45, ry: -0.35 },
-  { label: 'RP', rx: -0.52, ry: -0.25 },
-  { label: 'RL', rx: 0.36, ry: 0.42 },
-  { label: 'QB', rx: -0.32, ry: 0.38 },
+// Accurate MediaPipe 21-landmark hand bone topology
+const HAND_BONES: Array<[number, number]> = [
+  [0, 1], [1, 2], [2, 3], [3, 4],       // thumb
+  [0, 5], [5, 6], [6, 7], [7, 8],       // index
+  [0, 9], [9, 10], [10, 11], [11, 12],  // middle
+  [0, 13], [13, 14], [14, 15], [15, 16],// ring
+  [0, 17], [17, 18], [18, 19], [19, 20],// pinky
+  [5, 9], [9, 13], [13, 17],            // palm knuckles
 ];
 
-function renderRadar(angle: number): string {
-  const width = 50;
-  const height = 19;
-  const cx = width / 2;
-  const cy = height / 2;
-  const grid: string[][] = Array.from({ length: height }, () =>
-    Array.from({ length: width }, () => ' ')
-  );
+const FINGERTIPS = new Set([4, 8, 12, 16, 20]);
 
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const dx = (x - cx) / 2.2;
-      const dy = y - cy;
-      const r = Math.sqrt(dx * dx + dy * dy);
-      if (Math.abs(r - 8.2) < 0.38 || Math.abs(r - 5.2) < 0.3 || Math.abs(r - 2.4) < 0.25) {
-        grid[y][x] = '·';
-      }
-      if (r < 8.4) {
-        const ptAngle = Math.atan2(dy, dx);
-        let diff = angle - ptAngle;
-        while (diff < 0) diff += Math.PI * 2;
-        while (diff >= Math.PI * 2) diff -= Math.PI * 2;
-        if (diff < 0.09) grid[y][x] = '#';
-        else if (diff < 0.32) grid[y][x] = '+';
-        else if (diff < 0.65) grid[y][x] = ':';
-      }
-    }
-  }
-
-  for (const b of RADAR_BLIPS) {
-    const bx = Math.round(cx + b.rx * 16.5);
-    const by = Math.round(cy + b.ry * 7.2);
-    if (by >= 0 && by < height && bx >= 0 && bx + 2 < width) {
-      grid[by][bx] = '@';
-      grid[by][bx + 1] = b.label[0];
-      grid[by][bx + 2] = b.label[1];
-    }
-  }
-
-  grid[Math.floor(cy)][Math.floor(cx)] = '⊕';
-  return grid.map((r) => r.join('')).join('\n');
+interface HandPose {
+  label: string;
+  meaning: string;
+  confidence: number;
+  pts: Array<[number, number]>;
 }
 
-function SignalLabViewport() {
-  const [subMode, setSubMode] = useState<SignalMode>('wave');
-  const [frame, setFrame] = useState(() => renderWaveTerrain(0, 0, 0));
-  const pointerRef = useRef({ x: 0, y: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
+const HAND_POSES: HandPose[] = [
+  {
+    label: 'OPEN',
+    meaning: 'HELLO / 5',
+    confidence: 0.96,
+    pts: [
+      [50, 86],
+      [38, 80], [29, 71], [22, 62], [17, 52],
+      [41, 60], [38, 44], [36, 30], [35, 18],
+      [49, 58], [49, 40], [49, 25], [49, 12],
+      [57, 60], [59, 43], [61, 29], [63, 17],
+      [65, 64], [70, 50], [74, 38], [78, 28],
+    ],
+  },
+  {
+    label: 'V_SIGN',
+    meaning: 'VICTORY / 2',
+    confidence: 0.93,
+    pts: [
+      [50, 86],
+      [39, 80], [33, 71], [41, 64], [48, 61],
+      [42, 60], [38, 44], [34, 29], [30, 16],
+      [50, 58], [53, 42], [56, 27], [60, 14],
+      [58, 61], [59, 55], [56, 62], [54, 68],
+      [65, 65], [66, 59], [63, 66], [60, 71],
+    ],
+  },
+  {
+    label: 'POINT',
+    meaning: 'INDEX / 1',
+    confidence: 0.91,
+    pts: [
+      [50, 86],
+      [39, 80], [34, 71], [41, 64], [47, 62],
+      [42, 60], [41, 43], [41, 28], [41, 13],
+      [50, 59], [51, 53], [49, 61], [48, 68],
+      [58, 61], [58, 56], [56, 63], [54, 69],
+      [65, 65], [65, 60], [63, 66], [61, 71],
+    ],
+  },
+  {
+    label: 'OK',
+    meaning: 'CONFIRMED',
+    confidence: 0.94,
+    pts: [
+      [50, 86],
+      [38, 79], [30, 69], [28, 56], [35, 48],
+      [41, 60], [36, 49], [34, 42], [36, 47],
+      [49, 58], [51, 41], [53, 27], [55, 14],
+      [57, 60], [61, 44], [64, 31], [67, 19],
+      [65, 64], [71, 51], [76, 40], [80, 30],
+    ],
+  },
+];
 
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
-    let t = 0;
-    let rafId = 0;
-    let lastTime = 0;
-
-    const tick = (time: number) => {
-      if (time - lastTime >= 42) {
-        lastTime = time;
-        t += 0.055;
-        if (subMode === 'wave') {
-          setFrame(renderWaveTerrain(t, pointerRef.current.x, pointerRef.current.y));
-        } else if (subMode === 'torus') {
-          setFrame(renderTorus(t * 1.15, t * 0.72));
-        } else {
-          setFrame(renderRadar((t * 1.45) % (Math.PI * 2)));
-        }
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [subMode]);
+function HandSkeletonPane() {
+  const [poseIdx, setPoseIdx] = useState(0);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const pose = HAND_POSES[poseIdx];
 
   return (
     <div
-      ref={containerRef}
+      className="flex h-full flex-col justify-between gap-2"
       onMouseMove={(e) => {
-        const rect = containerRef.current?.getBoundingClientRect();
-        if (!rect) return;
-        pointerRef.current = {
-          x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
-          y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
-        };
+        const rect = e.currentTarget.getBoundingClientRect();
+        setTilt({
+          x: ((e.clientX - rect.left) / rect.width - 0.5) * 6,
+          y: ((e.clientY - rect.top) / rect.height - 0.5) * 5,
+        });
       }}
-      onMouseLeave={() => {
-        pointerRef.current = { x: 0, y: 0 };
-      }}
-      className="flex h-full min-h-[296px] flex-col justify-between p-4 select-none"
+      onMouseLeave={() => setTilt({ x: 0, y: 0 })}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-[0.12em]">
+      <div className="flex flex-wrap items-center justify-between gap-1 font-mono-tech text-[9px]">
         <div className="flex gap-1">
-          {(['wave', 'torus', 'radar'] as SignalMode[]).map((m) => (
+          {HAND_POSES.map((p, i) => (
             <button
-              key={m}
+              key={p.label}
               type="button"
               onClick={() => {
                 playTick('switch');
-                setSubMode(m);
+                setPoseIdx(i);
+              }}
+              className={`border px-1.5 py-0.5 uppercase cursor-pointer ${
+                i === poseIdx
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white font-bold'
+                  : 'border-[var(--line)] bg-[var(--bg)] text-[var(--ink-faint)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-[var(--ok)]">● {(pose.confidence * 100).toFixed(0)}%</span>
+      </div>
+
+      <div className="relative mx-auto flex w-full max-w-[240px] flex-1 items-center justify-center py-1">
+        <svg
+          viewBox="0 0 100 100"
+          className="h-[192px] w-[192px] overflow-visible"
+          style={{
+            transform: `translate(${tilt.x}px, ${tilt.y}px)`,
+            transition: 'transform 160ms ease-out',
+          }}
+          role="img"
+          aria-label={`MediaPipe 21-point hand landmark skeleton showing ${pose.meaning}`}
+        >
+          {/* Faint drafting reticle */}
+          <line x1="8" y1="50" x2="92" y2="50" stroke="var(--line)" strokeDasharray="2 3" strokeWidth="0.6" />
+          <line x1="50" y1="8" x2="50" y2="92" stroke="var(--line)" strokeDasharray="2 3" strokeWidth="0.6" />
+          <rect x="10" y="6" width="80" height="86" fill="none" stroke="var(--line)" strokeWidth="0.6" />
+
+          {/* Bones */}
+          {HAND_BONES.map(([a, b]) => (
+            <motion.line
+              key={`${a}-${b}`}
+              animate={{
+                x1: pose.pts[a][0],
+                y1: pose.pts[a][1],
+                x2: pose.pts[b][0],
+                y2: pose.pts[b][1],
+              }}
+              transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              stroke="var(--ink-secondary)"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+            />
+          ))}
+
+          {/* Landmarks 0..20 */}
+          {pose.pts.map((pt, i) => {
+            const isTip = FINGERTIPS.has(i);
+            const isWrist = i === 0;
+            return (
+              <motion.circle
+                key={i}
+                animate={{ cx: pt[0], cy: pt[1] }}
+                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                r={isTip ? 2.6 : isWrist ? 2.8 : 1.7}
+                fill={isTip ? 'var(--accent)' : isWrist ? 'var(--ok)' : 'var(--ink)'}
+                stroke="var(--bg)"
+                strokeWidth="0.6"
+              />
+            );
+          })}
+        </svg>
+      </div>
+
+      <div className="flex items-center justify-between border-t border-[var(--line)] pt-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
+        <span>HANDSIGN · 21-PT MEDIAPIPE</span>
+        <span className="text-[var(--ok)]">CONFIRMED: {pose.meaning}</span>
+      </div>
+    </div>
+  );
+}
+
+function TrafficScopePane() {
+  const [bars, setBars] = useState<Array<{ h: number; blocked: boolean }>>(() => [
+    { h: 28, blocked: false }, { h: 42, blocked: false }, { h: 35, blocked: false },
+    { h: 55, blocked: false }, { h: 72, blocked: false }, { h: 94, blocked: true },
+    { h: 98, blocked: true }, { h: 48, blocked: false }, { h: 36, blocked: false },
+    { h: 64, blocked: false }, { h: 52, blocked: false }, { h: 40, blocked: false },
+    { h: 31, blocked: false }, { h: 46, blocked: false }, { h: 58, blocked: false },
+    { h: 38, blocked: false },
+  ]);
+  const [bursting, setBursting] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setBars((prev) => {
+        const isBlock = bursting > 0;
+        const nextBar = isBlock
+          ? { h: 90 + Math.floor(Math.random() * 10), blocked: true }
+          : { h: 24 + Math.floor(Math.random() * 48), blocked: false };
+        return [...prev.slice(1), nextBar];
+      });
+      if (bursting > 0) setBursting((b) => b - 1);
+    }, 460);
+    return () => window.clearInterval(id);
+  }, [bursting]);
+
+  const blockedCount = bars.filter((b) => b.blocked).length;
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-2">
+      <div className="flex items-center justify-between font-mono-tech text-[9px]">
+        <span className="text-[var(--ink-faint)]">SPRING AOP · /api/otp</span>
+        <button
+          type="button"
+          onClick={() => {
+            playTick('alert');
+            setBursting(4);
+          }}
+          className="border border-[var(--accent)] bg-[var(--accent-soft)] px-2 py-0.5 uppercase text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white cursor-pointer"
+        >
+          TRIGGER 429 BURST
+        </button>
+      </div>
+
+      <div className="relative my-auto flex h-[176px] items-end gap-[4px] border border-[var(--line)] bg-[var(--bg)] p-3">
+        {/* Threshold line */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-[24%] border-t border-dashed border-[var(--bad)]/70"
+          aria-hidden="true"
+        >
+          <span className="absolute right-2 -top-3 font-mono-tech text-[8px] text-[var(--bad)]">
+            LIMIT
+          </span>
+        </div>
+
+        {bars.map((b, i) => (
+          <div
+            key={i}
+            style={{ height: `${b.h}%` }}
+            className={`flex-1 transition-all duration-200 ${
+              b.blocked ? 'bg-[var(--bad)]' : 'bg-[var(--ok)]/80'
+            }`}
+          />
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between border-t border-[var(--line)] pt-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
+        <span>RATE-LIMITER · SLIDING WINDOW</span>
+        <span className={blockedCount > 0 ? 'text-[var(--bad)]' : 'text-[var(--ok)]'}>
+          {blockedCount}× 429 IN WINDOW
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ActivityPulsePane() {
+  const days = GITHUB_STATS.recentDays.slice(-14);
+  const maxGh = Math.max(1, ...days.map((d) => d.count));
+  const lcSlice = LEETCODE_STATS.calendar.slice(-14);
+  const maxLc = Math.max(1, ...lcSlice.map((d) => d.count));
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-3 py-1">
+      <div className="space-y-1.5">
+        <div className="flex justify-between font-mono-tech text-[9px] uppercase text-[var(--ink-faint)]">
+          <span>GITHUB COMMITS (LAST 14 ACTIVE)</span>
+          <span className="text-[var(--ok)]">{GITHUB_STATS.commits} COMMITS</span>
+        </div>
+        <div className="flex h-[68px] items-end gap-[3px] border border-[var(--line)] bg-[var(--bg)] p-2">
+          {days.map((d) => (
+            <div
+              key={d.date}
+              title={`${d.date}: ${d.count}`}
+              style={{ height: `${Math.max(14, (d.count / maxGh) * 100)}%` }}
+              className="flex-1 bg-[var(--ok)]/80"
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex justify-between font-mono-tech text-[9px] uppercase text-[var(--ink-faint)]">
+          <span>LEETCODE RUN (LAST 14 ACTIVE)</span>
+          <span className="text-[var(--accent)]">{LEETCODE_STATS.solved.all} SOLVED</span>
+        </div>
+        <div className="flex h-[68px] items-end gap-[3px] border border-[var(--line)] bg-[var(--bg)] p-2">
+          {lcSlice.map((d) => (
+            <div
+              key={d.date}
+              title={`${d.date}: ${d.count} subs`}
+              style={{ height: `${Math.max(14, (d.count / maxLc) * 100)}%` }}
+              className="flex-1 bg-[var(--accent)]/85"
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between border-t border-[var(--line)] pt-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
+        <span>VERIFIED TELEMETRY</span>
+        <span className="text-[var(--ok)]">CF {CODEFORCES_STATS.accepted}/{CODEFORCES_STATS.totalSubmissions} AC</span>
+      </div>
+    </div>
+  );
+}
+
+function LiveLabViewport() {
+  const [subMode, setSubMode] = useState<LabMode>('hand');
+
+  return (
+    <div className="flex h-full min-h-[296px] flex-col justify-between gap-2.5 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-[0.12em]">
+        <div className="flex gap-1">
+          {(
+            [
+              { id: 'hand', label: 'HAND_21PT' },
+              { id: 'traffic', label: 'TRAFFIC' },
+              { id: 'pulse', label: 'PULSE' },
+            ] as Array<{ id: LabMode; label: string }>
+          ).map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => {
+                playTick('switch');
+                setSubMode(m.id);
               }}
               className={`border px-2 py-0.5 text-[9px] uppercase cursor-pointer ${
-                subMode === m
+                subMode === m.id
                   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-bold'
                   : 'border-[var(--line)] text-[var(--ink-faint)] hover:text-[var(--ink)]'
               }`}
             >
-              {m}
+              {m.label}
             </button>
           ))}
         </div>
-        <span className="text-[var(--ink-faint)]">
-          {subMode === 'wave' ? 'MOVE POINTER' : subMode === 'torus' ? 'DONUT.ASCII' : '19.07° N SCOPE'}
-        </span>
+        <span className="text-[var(--ink-faint)]">LIVE</span>
       </div>
 
-      <pre className="my-auto overflow-hidden text-center font-mono-tech text-[9.5px] leading-[1.18] text-[var(--ink-secondary)] sm:text-[10.5px]">
-        {frame}
-      </pre>
-
-      <div className="flex items-center justify-between border-t border-[var(--line)] pt-2 font-mono-tech text-[10px] text-[var(--ink-muted)]">
-        <span>
-          {subMode === 'wave'
-            ? 'RIPPLE INTERFERENCE FIELD'
-            : subMode === 'torus'
-              ? 'LAMBERTIAN 3D TORUS'
-              : 'BLIPS: HS · RP · RL · QB'}
-        </span>
-        <span className="text-[var(--accent)]">PURE ASCII</span>
+      <div className="flex-1">
+        {subMode === 'hand' && <HandSkeletonPane />}
+        {subMode === 'traffic' && <TrafficScopePane />}
+        {subMode === 'pulse' && <ActivityPulsePane />}
       </div>
     </div>
   );
@@ -651,7 +770,7 @@ export function HeroSchematic({
                     [
                       { id: 'topology', label: 'TOPOLOGY' },
                       { id: 'transit', label: 'EDU_PATH' },
-                      { id: 'signal', label: 'SIGNAL_FX' },
+                      { id: 'lab', label: 'LIVE_LAB' },
                     ] as Array<{ id: ConsoleView; label: string }>
                   ).map((tab) => {
                     const active = view === tab.id;
@@ -712,16 +831,16 @@ export function HeroSchematic({
                       <MumbaiTransitViewport />
                     </motion.div>
                   )}
-                  {view === 'signal' && (
+                  {view === 'lab' && (
                     <motion.div
-                      key="signal"
+                      key="lab"
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: 8 }}
                       transition={{ duration: 0.16 }}
                       className="h-full"
                     >
-                      <SignalLabViewport />
+                      <LiveLabViewport />
                     </motion.div>
                   )}
                 </AnimatePresence>
