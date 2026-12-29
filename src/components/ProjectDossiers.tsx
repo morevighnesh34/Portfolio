@@ -8,6 +8,7 @@ import { HandSignSim } from './simulators/HandSignSim';
 import { ReelPilotSim } from './simulators/ReelPilotSim';
 import { RateLimiterSim } from './simulators/RateLimiterSim';
 import { QueryBeeSim } from './simulators/QueryBeeSim';
+import { CpuSchedulerSim } from './simulators/CpuSchedulerSim';
 import { playTick } from '../utils/sound';
 
 interface ProjectDossiersProps {
@@ -196,6 +197,7 @@ export function ProjectDossiers({ selectedId, onSelect, liveRepos }: ProjectDoss
                       {active.id === 'reelpilot' && <ReelPilotSim />}
                       {active.id === 'ratelimiter' && <RateLimiterSim />}
                       {active.id === 'querybee' && <QueryBeeSim />}
+                      {active.id === 'cpuscheduler' && <CpuSchedulerSim />}
                     </div>
 
                     {/* Spec Grid */}

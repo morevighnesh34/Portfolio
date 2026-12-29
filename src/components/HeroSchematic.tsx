@@ -383,13 +383,14 @@ function TopologyViewport({ onSelectProject }: { onSelectProject: (id: ProjectId
     { id: 'reelpilot', code: '02', name: 'ReelPilot', runtime: 'KT·A11Y' },
     { id: 'ratelimiter', code: '03', name: 'RateLimit', runtime: 'JAVA·AOP' },
     { id: 'querybee', code: '04', name: 'QueryBee', runtime: 'JS·DFLOW' },
+    { id: 'cpuscheduler', code: '05', name: 'Scheduler', runtime: 'JAVA·DSA' },
   ];
 
   return (
     <div className="flex min-h-[296px] flex-col justify-between p-4">
       <div className="flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-faint)]">
         <span>GRAPH: SYSTEMS_TOPOLOGY.MAP</span>
-        <span className="text-[var(--ok)]">● 4/4 ONLINE</span>
+        <span className="text-[var(--ok)]">● 5/5 ONLINE</span>
       </div>
 
       <div className="my-4 space-y-2.5 font-mono-tech text-[11px] sm:text-xs">
@@ -860,6 +861,7 @@ export function HeroSchematic({
                 'REELPILOT · ANDROID A11Y',
                 'API-RATE-LIMITER · SPRING AOP',
                 'QUERYBEE · DIALOGFLOW EDGE',
+                'CPU-SCHEDULER · FCFS / RR / PQ',
                 'LEETCODE · 116 SOLVED · 51D STREAK',
                 'CODEFORCES · iLikeBiryani · 16/17 AC',
                 'MCA CET 96 %TILE · NMITD 2026–28',

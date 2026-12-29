@@ -35,6 +35,7 @@ const COMMAND_LIST = [
   'cat reelpilot',
   'cat ratelimiter',
   'cat querybee',
+  'cat cpuscheduler',
   'edu',
   'dsa',
   'algo',
@@ -120,8 +121,8 @@ export function InteractiveTerminal({
         header,
         { kind: 'accent', text: 'AVAILABLE COMMANDS:' },
         { kind: 'out', text: '  whoami                 Profile summary & Mumbai coordinates' },
-        { kind: 'out', text: '  ls                     List all 4 shipped GitHub repositories' },
-        { kind: 'out', text: '  cat <repo>             handsign | reelpilot | ratelimiter | querybee' },
+        { kind: 'out', text: '  ls                     List all 5 shipped GitHub repositories' },
+        { kind: 'out', text: '  cat <repo>             handsign | reelpilot | ratelimiter | querybee | cpuscheduler' },
         { kind: 'out', text: '  edu                    Full path: Borivali → Bhayandar → Dahanukar → CET 96% → NMITD' },
         { kind: 'out', text: '  dsa / leetcode / cf    Verified competitive programming stats' },
         { kind: 'out', text: '  algo                   Jump to interactive Algorithm Lab' },
@@ -142,7 +143,7 @@ export function InteractiveTerminal({
         { kind: 'out', text: `Location : ${PROFILE.location} (${PROFILE.coords})` },
         { kind: 'out', text: `Status   : MCA 1st Year, Sem 1 · NMITD Dadar (Roll C26073)` },
         { kind: 'out', text: `Degree   : BSc IT · M. L. Dahanukar College, Vile Parle (8.8 CGPA)` },
-        { kind: 'out', text: `GitHub   : ${GITHUB_STATS.totalContributions} contribs (${GITHUB_STATS.commits} commits, 4 shipped repos)` },
+        { kind: 'out', text: `GitHub   : ${GITHUB_STATS.totalContributions} contribs (${GITHUB_STATS.commits} commits, 5 shipped repos)` },
       ]);
       return;
     }
@@ -166,7 +167,7 @@ export function InteractiveTerminal({
       if (!match) {
         append([
           header,
-          { kind: 'err', text: `cat: ${target}: no such project. Try: handsign, reelpilot, ratelimiter, querybee` },
+          { kind: 'err', text: `cat: ${target}: no such project. Try: handsign, reelpilot, ratelimiter, querybee, cpuscheduler` },
         ]);
         return;
       }

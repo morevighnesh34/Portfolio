@@ -1,15 +1,34 @@
 {
-  "syncedAt": "2026-12-27T13:06:00.549Z",
+  "syncedAt": "2026-12-29T12:39:52.998Z",
   "profile": {
     "login": "morevighnesh34",
     "name": "Vighnesh More",
     "avatarUrl": "https://avatars.githubusercontent.com/u/235725150?v=4",
     "bio": "IT graduate building practical software with Python, Java, React, and Android. Exploring AI, computer vision, and automation. DSA, Mumbai, India",
     "location": "Mumbai",
-    "publicRepos": 6,
+    "publicRepos": 7,
     "followers": 0
   },
   "repos": [
+    {
+      "name": "CPU-Process-Scheduler-CLI-",
+      "description": "",
+      "url": "https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI-",
+      "homepage": "",
+      "stars": 0,
+      "forks": 0,
+      "primaryLang": "Java",
+      "topics": [],
+      "pushedAt": "2026-12-29T12:36:04Z",
+      "createdAt": "2026-12-29T11:58:54Z",
+      "languages": [
+        {
+          "name": "Java",
+          "bytes": 15305,
+          "color": "#f97316"
+        }
+      ]
+    },
     {
       "name": "Portfolio",
       "description": "",
@@ -19,13 +38,18 @@
       "forks": 0,
       "primaryLang": "TypeScript",
       "topics": [],
-      "pushedAt": "2026-12-27T12:54:08Z",
+      "pushedAt": "2026-12-27T15:13:57Z",
       "createdAt": "2026-12-27T12:50:32Z",
       "languages": [
         {
           "name": "TypeScript",
-          "bytes": 207839,
+          "bytes": 266023,
           "color": "#06b6d4"
+        },
+        {
+          "name": "JavaScript",
+          "bytes": 9023,
+          "color": "#eab308"
         },
         {
           "name": "CSS",
@@ -34,7 +58,7 @@
         },
         {
           "name": "HTML",
-          "bytes": 1475,
+          "bytes": 1516,
           "color": "#ff6b4a"
         }
       ]
@@ -226,17 +250,17 @@
     },
     {
       "name": "TypeScript",
-      "bytes": 898227,
+      "bytes": 956411,
       "color": "#06b6d4"
     },
     {
       "name": "JavaScript",
-      "bytes": 233209,
+      "bytes": 242232,
       "color": "#eab308"
     },
     {
       "name": "Java",
-      "bytes": 160270,
+      "bytes": 175575,
       "color": "#f97316"
     },
     {
@@ -251,7 +275,7 @@
     },
     {
       "name": "HTML",
-      "bytes": 57344,
+      "bytes": 57385,
       "color": "#ff6b4a"
     },
     {

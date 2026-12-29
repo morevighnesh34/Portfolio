@@ -1,4 +1,4 @@
-export type ProjectId = 'handsign' | 'reelpilot' | 'ratelimiter' | 'querybee';
+export type ProjectId = 'handsign' | 'reelpilot' | 'ratelimiter' | 'querybee' | 'cpuscheduler';
 
 export interface RepoLanguage {
   name: string;
@@ -54,8 +54,8 @@ export const PROFILE = {
 } as const;
 
 export const GITHUB_STATS = {
-  publicRepos: 5,
-  shippedProjects: 4,
+  publicRepos: 7,
+  shippedProjects: 5,
   totalStars: 5,
   totalContributions: 134,
   commits: 128,
@@ -232,6 +232,38 @@ export const PROJECTS: ProjectDossier[] = [
       { label: 'BACKEND', value: 'Express 4 · @google-cloud/dialogflow' },
       { label: 'DEPLOY', value: 'Vercel (@vercel/static-build + node)' },
       { label: 'HOST DEMO', value: 'Dahanukar College Portal, Mumbai' },
+    ],
+  },
+  {
+    id: 'cpuscheduler',
+    index: '05',
+    codeName: 'SIM_CPU_SCHED',
+    title: 'CPU Process Scheduler',
+    tagline: 'Console Java simulator for FCFS, Priority & Round Robin scheduling',
+    summary:
+      'Built for MCA Data Structures Practical (JDK 17+ / 21). Simulates First-Come First-Served, Non-preemptive Priority, and Round Robin CPU scheduling with ASCII Gantt charts, waiting/turnaround metrics, CPU utilization, linear search, and comparator sorting.',
+    category: 'OPERATING SYSTEMS / DATA STRUCTURES',
+    year: '2026',
+    stars: 0,
+    repoUrl: 'https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI-',
+    primaryLang: 'Java',
+    stack: ['Java 21', 'ArrayList', 'ArrayDeque', 'PriorityQueue', 'CircularQueue', 'Comparator'],
+    languages: [
+      { name: 'Java', bytes: 15305, color: '#f97316' },
+    ],
+    highlights: [
+      'Custom fixed-capacity array CircularQueue powers Round Robin time-quantum preemption and re-queueing.',
+      'FCFS uses an ArrayDeque FIFO ready queue while Non-preemptive Priority uses a Comparator-backed min-heap PriorityQueue.',
+      'Side-by-side comparison mode benchmarks average waiting time and turnaround time across all three algorithms (q = 2).',
+      'Includes linear search by PID, arrival-time/PID comparator sorting, and 5 preloaded sample processes.',
+    ],
+    architectureNote:
+      'Separates process storage (ArrayList) from scheduling runs so FCFS, Priority, and Round Robin execute nondestructively and render Segment timelines.',
+    specs: [
+      { label: 'COURSE', value: 'MCA Data Structures Practical' },
+      { label: 'STRUCTURES', value: 'ArrayDeque · PriorityQueue · CircularQueue' },
+      { label: 'METRICS', value: 'Waiting · Turnaround · CPU Utilization %' },
+      { label: 'RUNTIME', value: 'Java JDK 17+ (tested JDK 21) CLI' },
     ],
   },
 ];
@@ -487,6 +519,7 @@ export const EDUCATION = [
     metricValue: 'PURSUING',
     details: [
       'Built sliding-window API Rate-Limiter & Real-Time Traffic Monitor for MCA12 Advanced Java (Spring Boot 3.5, Spring AOP, JdbcTemplate, MySQL 8, JSP).',
+      'Built CPU Process Scheduler CLI in Java demonstrating ArrayDeque (FCFS), PriorityQueue, and a custom array-based CircularQueue (Round Robin).',
       'Developing HandSign (real-time ISL studio) and ReelPilot (Android AccessibilityService overlay) alongside DSA problem solving.',
     ],
   },
@@ -555,6 +588,11 @@ SELECTED SYSTEMS
   04. QueryBee (React 18, Vite 6, Express 4, Google Dialogflow, Vercel)
       Embeddable college-assistant chatbot widget with standalone script.
       Demo: https://query-bee-mauve.vercel.app
+
+  05. CPU Process Scheduler CLI (Java 21, ArrayDeque, PriorityQueue, CircularQueue)
+      Console OS scheduler comparing FCFS, Non-preemptive Priority & Round Robin
+      with ASCII Gantt charts, waiting/turnaround metrics & CPU utilization.
+      https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI-
 
 DSA & COMPETITIVE PROGRAMMING
   LeetCode   : 116 solved (70 Easy / 39 Med / 7 Hard), 51-day streak,
