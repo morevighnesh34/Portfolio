@@ -245,7 +245,7 @@ export const PROJECTS: ProjectDossier[] = [
     category: 'OPERATING SYSTEMS / DATA STRUCTURES',
     year: '2026',
     stars: 0,
-    repoUrl: 'https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI-',
+    repoUrl: 'https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI',
     primaryLang: 'Java',
     stack: ['Java 21', 'ArrayList', 'ArrayDeque', 'PriorityQueue', 'CircularQueue', 'Comparator'],
     languages: [
@@ -592,7 +592,7 @@ SELECTED SYSTEMS
   05. CPU Process Scheduler CLI (Java 21, ArrayDeque, PriorityQueue, CircularQueue)
       Console OS scheduler comparing FCFS, Non-preemptive Priority & Round Robin
       with ASCII Gantt charts, waiting/turnaround metrics & CPU utilization.
-      https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI-
+      https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI
 
 DSA & COMPETITIVE PROGRAMMING
   LeetCode   : 116 solved (70 Easy / 39 Med / 7 Hard), 51-day streak,

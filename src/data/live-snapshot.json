@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-29T12:39:52.998Z",
+  "syncedAt": "2026-12-30T09:09:27.317Z",
   "profile": {
     "login": "morevighnesh34",
     "name": "Vighnesh More",
@@ -11,25 +11,6 @@
   },
   "repos": [
     {
-      "name": "CPU-Process-Scheduler-CLI-",
-      "description": "",
-      "url": "https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI-",
-      "homepage": "",
-      "stars": 0,
-      "forks": 0,
-      "primaryLang": "Java",
-      "topics": [],
-      "pushedAt": "2026-12-29T12:36:04Z",
-      "createdAt": "2026-12-29T11:58:54Z",
-      "languages": [
-        {
-          "name": "Java",
-          "bytes": 15305,
-          "color": "#f97316"
-        }
-      ]
-    },
-    {
       "name": "Portfolio",
       "description": "",
       "url": "https://github.com/morevighnesh34/Portfolio",
@@ -38,12 +19,12 @@
       "forks": 0,
       "primaryLang": "TypeScript",
       "topics": [],
-      "pushedAt": "2026-12-27T15:13:57Z",
+      "pushedAt": "2026-12-29T12:40:44Z",
       "createdAt": "2026-12-27T12:50:32Z",
       "languages": [
         {
           "name": "TypeScript",
-          "bytes": 266023,
+          "bytes": 280559,
           "color": "#06b6d4"
         },
         {
@@ -60,6 +41,25 @@
           "name": "HTML",
           "bytes": 1516,
           "color": "#ff6b4a"
+        }
+      ]
+    },
+    {
+      "name": "CPU-Process-Scheduler-CLI",
+      "description": "",
+      "url": "https://github.com/morevighnesh34/CPU-Process-Scheduler-CLI",
+      "homepage": "",
+      "stars": 1,
+      "forks": 0,
+      "primaryLang": "Java",
+      "topics": [],
+      "pushedAt": "2026-12-29T12:36:04Z",
+      "createdAt": "2026-12-29T11:58:54Z",
+      "languages": [
+        {
+          "name": "Java",
+          "bytes": 15305,
+          "color": "#f97316"
         }
       ]
     },
@@ -250,7 +250,7 @@
     },
     {
       "name": "TypeScript",
-      "bytes": 956411,
+      "bytes": 970947,
       "color": "#06b6d4"
     },
     {
